@@ -41,7 +41,18 @@
     "access": {
       "by_car": "グリーンロード南阿蘇（村道久木野・西原線）の峠。ICからの時間は未確認。",
       "by_public_transit": "路線バスの情報は見つからなかった。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "益城熊本空港IC",
+          "distance_km": 24.8,
+          "minutes": 38,
+          "steps": [
+            "県道28号（熊本高森線）に出て左へ約5km",
+            "グリーンロード南阿蘇（阿蘇南部広域農道）に入り約17km、峠が地蔵峠"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -97,6 +108,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -140,7 +156,18 @@
     "access": {
       "by_car": "グリーンロード南阿蘇沿い。地蔵峠から西へ約1.5km（地図上）。",
       "by_public_transit": "路線バスの情報は見つからなかった。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "益城熊本空港IC",
+          "distance_km": 22.0,
+          "minutes": 34,
+          "steps": [
+            "県道28号（熊本高森線）に出て左へ約5km",
+            "グリーンロード南阿蘇に入り約14km。地蔵峠の約2.7km手前、送電線の下"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -180,6 +207,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -220,7 +252,20 @@
     "access": {
       "by_car": "九州自動車道・益城熊本空港ICから約23km（旅行メディア）。",
       "by_public_transit": "南阿蘇鉄道 長陽駅からタクシーで約15分（旅行メディア）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "益城熊本空港IC",
+          "distance_km": 23.5,
+          "minutes": 30,
+          "steps": [
+            "県道36号（熊本益城大津線）で約8km",
+            "県道206号（堂園小森線）を右へ約4km",
+            "県道28号（熊本高森線）を約6km",
+            "南阿蘇やすらぎロードに入り約5kmで俵山峠"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -264,6 +309,11 @@
         "title": "OpenStreetMap（位置の確認）",
         "url": "https://www.openstreetmap.org/",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -304,7 +354,19 @@
     "access": {
       "by_car": "県道28号（熊本高森線）沿い。",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "益城熊本空港IC",
+          "distance_km": 16.6,
+          "minutes": 20,
+          "steps": [
+            "県道36号（熊本益城大津線）で約8km",
+            "県道206号（堂園小森線）を右へ約4km",
+            "県道28号（熊本高森線）を約4km、道沿いに萌の里"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -343,6 +405,11 @@
         "title": "OpenStreetMap（位置の確認）",
         "url": "https://www.openstreetmap.org/",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -384,7 +451,19 @@
     "access": {
       "by_car": "九州自動車道・熊本ICから約44km（山と溪谷）。",
       "by_public_transit": "JR豊肥本線 宮地駅からタクシー（山と溪谷）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 43.6,
+          "minutes": 50,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号を約7km進み、仙酔峡への道に入って約9km上る"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。仙酔尾根は県の通行不可の一覧にない。高岳から中岳へは立入禁止の範囲のすぐ外を歩く。",
@@ -439,6 +518,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -483,7 +567,21 @@
     "access": {
       "by_car": "九州自動車道・熊本ICから阿蘇山上方面へ（山と溪谷）。",
       "by_public_transit": "JR阿蘇駅から産交バスで約30分、「草千里阿蘇火山博物館前」下車（山と溪谷。今の便は未確認）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 35.7,
+          "minutes": 41,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号を通って大津町へ",
+            "県道207号（瀬田竜田線）で南へ進み、国道57号に出て右へ",
+            "すぐ国道325号に入り、南阿蘇方面へ",
+            "県道299号（草千里浜栃木線）へ左折して約4km",
+            "県道298号（阿蘇公園下野線）を約5km、県道111号（阿蘇吉田線）を約3kmで草千里"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。草千里は1kmの範囲の外。",
@@ -543,6 +641,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -585,7 +688,20 @@
     "access": {
       "by_car": "阿蘇山公園道路の終点。",
       "by_public_transit": "JR阿蘇駅から産交バスで阿蘇山上ターミナルへ約30〜35分（山と溪谷。便数の記載に食い違いあり）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 38.0,
+          "minutes": 43,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号を通って大津町へ",
+            "県道207号（瀬田竜田線）で南へ進み、国道57号に出て右へ",
+            "すぐ国道325号に入り、南阿蘇方面へ",
+            "県道299号・県道298号を上り、県道111号（阿蘇吉田線）で草千里を過ぎて約2km先が阿蘇山上"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。ターミナルは中岳第一火口から約1.1km（地図から計算）。ここから中岳・高岳へ向かう砂千里ルートと火口東展望所ルートは県が通行不可としている。",
@@ -632,6 +748,11 @@
         "title": "OpenStreetMap（位置の確認）",
         "url": "https://www.openstreetmap.org/",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -669,7 +790,21 @@
     "access": {
       "by_car": "マイカーのみ（山と溪谷）。",
       "by_public_transit": "路線バスの記載なし。タクシーは大阿蘇タクシー（山と溪谷）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 48.2,
+          "minutes": 50,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号を通って大津町へ",
+            "県道207号（瀬田竜田線）で南へ進み、国道57号に出て右へ",
+            "すぐ国道325号に入り、南阿蘇方面へ",
+            "国道325号を約16km、高森町で国道265号へ左折",
+            "国道265号を約10km進み、左の道へ約0.6km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -708,6 +843,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -745,7 +885,20 @@
     "access": {
       "by_car": "マイカーかタクシーのみ（山と溪谷）。",
       "by_public_transit": "JR宮地駅からタクシー（山と溪谷）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 46.0,
+          "minutes": 50,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号を約7km、右の道に入り約6.4km",
+            "国道265号に出て右へ約5km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -784,6 +937,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -802,9 +960,9 @@
     "municipality": null,
     "address": null,
     "location": {
-      "latitude": null,
-      "longitude": null,
-      "elevation_m": null
+      "latitude": 32.90651,
+      "longitude": 131.154489,
+      "elevation_m": 869.9
     },
     "parking": {
       "available": true,
@@ -821,7 +979,21 @@
     "access": {
       "by_car": "マイカーかタクシーのみ（山と溪谷）。",
       "by_public_transit": "JR宮地駅からタクシー（山と溪谷）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 51.5,
+          "minutes": 49,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号を通って大津町へ",
+            "県道207号（瀬田竜田線）で南へ進み、国道57号に出て右へ",
+            "すぐ国道325号に入り、南阿蘇方面へ",
+            "国道325号を約16km、高森町で国道265号へ左折",
+            "国道265号を約14km上ると箱石峠"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -860,6 +1032,16 @@
         "title": "防災情報くまもと「通行規制情報」（2026年12月23日に地図で確認）",
         "url": "https://portal.bousai.pref.kumamoto.jp/?p=traffic",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
+      },
+      {
+        "title": "国土地理院 地名検索（箱石峠の位置）",
+        "url": "https://maps.gsi.go.jp/",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -901,7 +1083,21 @@
     "access": {
       "by_car": "マイカーかタクシーのみ。平成24年の豪雨で道路が荒れていると記載（山と溪谷）。",
       "by_public_transit": "南阿蘇鉄道 高森駅からタクシーが近い（山と溪谷）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 46.0,
+          "minutes": 66,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号を通って大津町へ",
+            "県道207号（瀬田竜田線）で南へ進み、国道57号に出て右へ",
+            "すぐ国道325号に入り、南阿蘇方面へ",
+            "国道325号を約16km、国道265号へ左折して約3km",
+            "左の道へ約2.3km、林道日ノ尾線を約3km（道が荒れているとの記載あり）"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。",
@@ -951,6 +1147,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -968,7 +1169,7 @@
     ],
     "area": "高森",
     "prefecture": "熊本県",
-    "municipality": null,
+    "municipality": "上益城郡山都町と阿蘇郡南阿蘇村の境",
     "address": null,
     "location": {
       "latitude": 32.790558,
@@ -990,7 +1191,19 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "益城熊本空港IC",
+          "distance_km": 41.5,
+          "minutes": 45,
+          "steps": [
+            "県道36号・県道206号を通って県道28号（熊本高森線）へ",
+            "県道28号を約21km、高森町の近くで右の道へ",
+            "県道319号（仏原高森線）を約5km上る。最後の山道は地図データの線が乱れていて未確認"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1025,6 +1238,16 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
+      },
+      {
+        "title": "熊本日日新聞「清水峠（山都町・南阿蘇村）」（2022年2月3日）",
+        "url": "https://kumanichi.com/articles/548473",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1067,7 +1290,8 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1145,7 +1369,19 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 23.5,
+          "minutes": 32,
+          "steps": [
+            "国道57号から県道316号・311号を通って県道138号へ",
+            "県道49号（熊本大津線）を約6km",
+            "県道23号（菊池赤水線）を経て、名前のない山の道を約7km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1180,6 +1416,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1217,7 +1458,8 @@
     "access": {
       "by_car": "林道（状態は未確認）。",
       "by_public_transit": "不明",
-      "winter_road_access": "冬の林道の状態は未確認。"
+      "winter_road_access": "冬の林道の状態は未確認。",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1276,7 +1518,8 @@
     "access": {
       "by_car": "九州自動車道・熊本ICから約44km（旅行メディア）。",
       "by_public_transit": "JR阿蘇駅からタクシーで約35分（旅行メディア）。",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1342,7 +1585,20 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"
+      "winter_road_access": "冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。",
+      "by_car_route": [
+        {
+          "from": "熊本IC",
+          "distance_km": 40.5,
+          "minutes": 39,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "国道57号（北側復旧道路）の途中で県道23号へ下り、国道57号を少し進む",
+            "県道149号（河陰阿蘇線）で北へ約9km",
+            "国道212号を約6kmで大観峰の下"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "中岳火口から遠く、火口周辺規制の範囲外。",
@@ -1371,6 +1627,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1423,7 +1684,32 @@
     "access": {
       "by_car": "九州自動車道・九重ICから約23km（山と溪谷）。",
       "by_public_transit": "JR久大本線 豊後中村駅から九重町コミュニティバス、別府駅から亀の井バス（山と溪谷）。4〜11月の土日祝などは登山口をつなぐバスがある（大分県の資料）。",
-      "winter_road_access": "やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。"
+      "winter_road_access": "やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。",
+      "by_car_route": [
+        {
+          "from": "九重IC",
+          "distance_km": 23.2,
+          "minutes": 22,
+          "steps": [
+            "国道210号から県道40号（飯田高原中村線）に入り、南へ約11km",
+            "県道621号（田野庄内線）を約4km",
+            "県道11号（やまなみハイウェイ）に出て右へ約5kmで牧ノ戸峠"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 68.2,
+          "minutes": 70,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "県道23号・国道57号を経て、県道149号（河陰阿蘇線）・国道212号で北へ",
+            "ミルクロード（県道12号・45号）を東へ約9km",
+            "やまなみハイウェイ（県道11号）に出て左（北）へ",
+            "やまなみハイウェイを北へ約18kmで牧ノ戸峠（長者原より手前）"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -1493,6 +1779,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1546,7 +1837,32 @@
     "access": {
       "by_car": "九州自動車道・九重ICから約18km（山と溪谷）。",
       "by_public_transit": "豊後中村駅から九重町コミュニティバス「九重登山口」、別府駅から亀の井バス、熊本〜大分の九州横断バス（山と溪谷）。",
-      "winter_road_access": "やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。"
+      "winter_road_access": "やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。",
+      "by_car_route": [
+        {
+          "from": "九重IC",
+          "distance_km": 18.1,
+          "minutes": 18,
+          "steps": [
+            "国道210号から県道40号（飯田高原中村線）に入り、南へ約11km",
+            "県道621号（田野庄内線）を約4km",
+            "県道11号（やまなみハイウェイ）に出て右へ約0.8kmで長者原"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 73.5,
+          "minutes": 75,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "県道23号・国道57号を経て、県道149号（河陰阿蘇線）・国道212号で北へ",
+            "ミルクロード（県道12号・45号）を東へ約9km",
+            "やまなみハイウェイ（県道11号）に出て左（北）へ",
+            "牧ノ戸峠を越えて約5kmで長者原"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。すがもり越から北千里浜は硫黄山に近い。",
@@ -1622,6 +1938,11 @@
         "title": "OpenStreetMap（位置の確認）",
         "url": "https://www.openstreetmap.org/",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1665,7 +1986,30 @@
     "access": {
       "by_car": "国道442号の赤川温泉入口から約2km（九州森林管理局）。九重ICから約34.5km（山と溪谷）。",
       "by_public_transit": "マイカーのみ（山と溪谷）。つなぐバスは赤川登山口の手前に停まる日がある（大分県の資料）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "竹田IC",
+          "distance_km": 21.3,
+          "minutes": 18,
+          "steps": [
+            "国道57号から国道442号（久住バイパスを含む）に入り、久住方面へ",
+            "国道442号を約18.5km、右の道へ約1.5kmで赤川（赤川温泉の先）"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 69.9,
+          "minutes": 76,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号で阿蘇市を抜け、中九州横断道路（滝室坂道路）へ",
+            "県道40号（南小国波野線）・県道131号（笹倉久住線）で久住へ",
+            "奥豊後グリーンロードを約5km、国道442号を約5km、右の道へ約1.5km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -1741,6 +2085,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1781,7 +2130,8 @@
     "access": {
       "by_car": "国道442号沿い（九州森林管理局）。",
       "by_public_transit": "つなぐバスは降車のみ停まる日がある（大分県の資料）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -1877,7 +2227,31 @@
     "access": {
       "by_car": "国道442号の牧の元信号から東へ農免道路で約2km、500m手前の沢水キャンプ場駐車場（九州森林管理局）。",
       "by_public_transit": "マイカーのみ（山と溪谷）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "竹田IC",
+          "distance_km": 22.0,
+          "minutes": 22,
+          "steps": [
+            "国道57号から国道442号（久住バイパスを含む）に入り、久住方面へ",
+            "国道442号を約17km、県道669号（阿蘇くじゅう公園線）へ右折して約2.6km",
+            "久住林道を約0.9km"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 70.7,
+          "minutes": 81,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号で阿蘇市を抜け、中九州横断道路（滝室坂道路）へ",
+            "県道40号（南小国波野線）・県道131号（笹倉久住線）で久住へ",
+            "奥豊後グリーンロード・国道442号を経て県道669号へ、久住林道を約0.9km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -1931,6 +2305,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -1973,7 +2352,8 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -2053,7 +2433,31 @@
     "access": {
       "by_car": "農免道路（久住〜庄内線）の岳麓寺入口から約2km（九州森林管理局）。マイカーのみ（山と溪谷）。",
       "by_public_transit": "タクシーは久住観光タクシー（山と溪谷）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "竹田IC",
+          "distance_km": 17.9,
+          "minutes": 19,
+          "steps": [
+            "県道47号（竹田直入線）を北へ約12km",
+            "県道30号（庄内久住線）を左へ約2km",
+            "右の道へ約3kmで岳麓寺"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 72.5,
+          "minutes": 78,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号で阿蘇市を抜け、中九州横断道路（滝室坂道路）へ",
+            "県道40号（南小国波野線）・県道131号（笹倉久住線）で久住へ",
+            "県道131号を約11km、国道442号・県道30号・県道669号を経て奥豊後グリーンロードを約3km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -2107,6 +2511,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -2149,7 +2558,31 @@
     "access": {
       "by_car": "農免道路（久住〜庄内線）の大船山登山口から約2km、「大船黒岳登山口」の標識に従う（九州森林管理局・山と溪谷）。",
       "by_public_transit": "不明",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "竹田IC",
+          "distance_km": 19.3,
+          "minutes": 24,
+          "steps": [
+            "県道47号（竹田直入線）を北へ約12km",
+            "県道30号（庄内久住線）を左へ約2km",
+            "右の道へ約4.6km（「大船黒岳登山口」の標識）"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 75.2,
+          "minutes": 84,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "国道57号で阿蘇市を抜け、中九州横断道路（滝室坂道路）へ",
+            "県道40号（南小国波野線）・県道131号（笹倉久住線）で久住へ",
+            "県道131号・国道442号・県道30号・県道669号を経て奥豊後グリーンロードを約4km、左の道へ約1.8km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -2203,6 +2636,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -2248,7 +2686,31 @@
     "access": {
       "by_car": "九州自動車道・九重ICから約23km（山と溪谷）。県道621号沿い、長湯温泉から車で約20分（九州森林管理局）。",
       "by_public_transit": "マイカーのみ（山と溪谷）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "九重IC",
+          "distance_km": 23.3,
+          "minutes": 23,
+          "steps": [
+            "国道210号から県道40号（飯田高原中村線）に入り、南へ約11km",
+            "県道621号（田野庄内線、ぐるっとくじゅう周遊道路）へ左折して約10km"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 86.1,
+          "minutes": 88,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "県道23号・国道57号を経て、県道149号（河陰阿蘇線）・国道212号で北へ",
+            "ミルクロード（県道12号・45号）を東へ約9km",
+            "やまなみハイウェイ（県道11号）に出て左（北）へ",
+            "長者原を過ぎて県道11号を進み、県道621号へ右折して約8km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -2302,6 +2764,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -2346,7 +2813,32 @@
     "access": {
       "by_car": "マイカーのみ（山と溪谷）。",
       "by_public_transit": "タクシーは第一交通 湯布院営業所（山と溪谷）。",
-      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。"
+      "winter_road_access": "冬は雪や凍結の日がある（詳しい規制は未確認）。",
+      "by_car_route": [
+        {
+          "from": "九重IC",
+          "distance_km": 19.3,
+          "minutes": 22,
+          "steps": [
+            "国道210号から県道40号（飯田高原中村線）に入り、南へ約11km",
+            "県道621号（田野庄内線）へ左折して約4km",
+            "右の道へ約2kmで吉部"
+          ]
+        },
+        {
+          "from": "熊本IC",
+          "distance_km": 78.9,
+          "minutes": 85,
+          "steps": [
+            "県道145号（瀬田熊本線）・国道443号・県道207号を通って大津町へ",
+            "県道339号から国道57号（北側復旧道路）で阿蘇へ",
+            "県道23号・国道57号を経て、県道149号（河陰阿蘇線）・国道212号で北へ",
+            "ミルクロード（県道12号・45号）を東へ約9km",
+            "やまなみハイウェイ（県道11号）に出て左（北）へ",
+            "長者原を過ぎて県道11号を進み、右の道へ約3km"
+          ]
+        }
+      ]
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",
@@ -2390,6 +2882,11 @@
         "title": "国土地理院 標高API（地理院地図の標高）",
         "url": "https://maps.gsi.go.jp/development/elevation_s.html",
         "checked_date": "2026-12-23"
+      },
+      {
+        "title": "OpenStreetMapの道路データ（OSRMで道のりを計算。道順は主な道だけにまとめた目安）",
+        "url": "https://www.openstreetmap.org/copyright",
+        "checked_date": "2026-12-25"
       }
     ]
   },
@@ -2423,7 +2920,8 @@
     "access": {
       "by_car": "不明",
       "by_public_transit": "不明",
-      "winter_road_access": "不明"
+      "winter_road_access": "不明",
+      "by_car_route": []
     },
     "regional_rules": {
       "volcanic_restriction": "九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。",

@@ -1,5 +1,5 @@
 // やまナビ: 地図タイルと画面を端末に保存して、圏外でも使えるようにする
-const APP='yamanavi-app-v11.1', TILES='yamanavi-tiles';
+const APP='yamanavi-app-v12', TILES='yamanavi-tiles';
 const SHELL=['./','./index.html','./manifest.json','./icon.svg','./route/kanmuri.geojson','./route/kanmuri_base.jpg','./route/gogaku.geojson','./route/gogaku_base.jpg','./route/kuju.geojson','./route/kuju_base.jpg','./route/tawara.geojson','./route/tawara_base.jpg','./route/kura.geojson','./route/kura_base.jpg','./route/south.geojson','./route/south_base.jpg','./route/daikan.geojson','./route/daikan_base.jpg','./photo/jizo_air.jpg','./photo/tetto_air.jpg','./photo/senzui_air.jpg','./photo/kusa_air.jpg','./photo/kusa_eboshi.jpg','./photo/nakadake.jpg','./photo/neko.jpg',
  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
