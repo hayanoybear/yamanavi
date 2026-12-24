@@ -1,0 +1,416 @@
+[
+  {
+    "mountain_id": "kanmuri",
+    "name": "冠ヶ岳",
+    "elevation_m": 1154,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "kanmuri"
+    ],
+    "location": {
+      "latitude": 32.808081,
+      "longitude": 130.976245
+    },
+    "note": "外輪山の南西",
+    "elevation_source": "地理院の標高（アプリのデータ）"
+  },
+  {
+    "mountain_id": "tawara",
+    "name": "俵山",
+    "elevation_m": 1095,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "tawara",
+      "tawara2"
+    ],
+    "location": {
+      "latitude": 32.838235,
+      "longitude": 130.969425
+    },
+    "note": "外輪山の南西",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "oya",
+    "name": "大矢岳",
+    "elevation_m": 1220,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "oya"
+    ],
+    "location": {
+      "latitude": 32.793896,
+      "longitude": 130.999198
+    },
+    "note": "外輪山の南",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "oyano",
+    "name": "大矢野岳",
+    "elevation_m": 1236,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "oyano"
+    ],
+    "location": {
+      "latitude": 32.788809,
+      "longitude": 131.005077
+    },
+    "note": "外輪山の南",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "takadake",
+    "name": "高岳",
+    "elevation_m": 1592,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "takadake"
+    ],
+    "location": {
+      "latitude": 32.88438,
+      "longitude": 131.103888
+    },
+    "note": "阿蘇五岳の最高峰",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "nakadake",
+    "name": "中岳（阿蘇）",
+    "elevation_m": 1506,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "nakadake"
+    ],
+    "location": {
+      "latitude": 32.883552,
+      "longitude": 131.096978
+    },
+    "note": "噴火警戒レベル2・火口1km立入禁止",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "neko",
+    "name": "根子岳",
+    "elevation_m": 1433,
+    "area": "高森",
+    "in_app": true,
+    "app_destination_ids": [
+      "neko"
+    ],
+    "location": {
+      "latitude": 32.885426,
+      "longitude": 131.150665
+    },
+    "note": "天狗峰1433m。アプリの行き先は東峰（約1408m）",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "kishima",
+    "name": "杵島岳",
+    "elevation_m": 1326,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "kishima"
+    ],
+    "location": {
+      "latitude": 32.892741,
+      "longitude": 131.057882
+    },
+    "note": "",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "eboshi",
+    "name": "烏帽子岳",
+    "elevation_m": 1337,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "eboshi"
+    ],
+    "location": {
+      "latitude": 32.873712,
+      "longitude": 131.057968
+    },
+    "note": "",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "ojo",
+    "name": "往生岳",
+    "elevation_m": 1238,
+    "area": "阿蘇",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 32.901872,
+      "longitude": 131.065676
+    },
+    "note": "アプリの行き先にはまだない",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "kujusan",
+    "name": "久住山",
+    "elevation_m": 1786,
+    "area": "久住",
+    "in_app": true,
+    "app_destination_ids": [
+      "kujusan",
+      "kujusan2"
+    ],
+    "location": {
+      "latitude": 33.082193,
+      "longitude": 131.240916
+    },
+    "note": "九重山。噴火警戒レベル1",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "kujunaka",
+    "name": "中岳（くじゅう）",
+    "elevation_m": 1791,
+    "area": "久住",
+    "in_app": true,
+    "app_destination_ids": [
+      "kujunaka"
+    ],
+    "location": {
+      "latitude": 33.086004,
+      "longitude": 131.249113
+    },
+    "note": "九州本土の最高峰",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "hokke",
+    "name": "法華院温泉（山小屋）",
+    "elevation_m": 1312,
+    "area": "久住",
+    "in_app": true,
+    "app_destination_ids": [
+      "hokke"
+    ],
+    "location": {
+      "latitude": 33.095101,
+      "longitude": 131.255164
+    },
+    "note": "山ではなく山小屋。アプリの行き先なので入れている",
+    "elevation_source": "地理院の標高（アプリのデータ）"
+  },
+  {
+    "mountain_id": "hossho",
+    "name": "星生山",
+    "elevation_m": 1762,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 33.0907,
+      "longitude": 131.2327
+    },
+    "note": "",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "ogi",
+    "name": "扇ヶ鼻",
+    "elevation_m": 1698,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 33.0824,
+      "longitude": 131.2236
+    },
+    "note": "",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "tengu",
+    "name": "天狗ヶ城",
+    "elevation_m": 1780,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 33.0865,
+      "longitude": 131.2457
+    },
+    "note": "",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "inahoshi",
+    "name": "稲星山",
+    "elevation_m": 1774,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 33.0809,
+      "longitude": 131.2505
+    },
+    "note": "",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "shiraguchi",
+    "name": "白口岳",
+    "elevation_m": 1720,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "note": "位置は未確認",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "mimata",
+    "name": "三俣山",
+    "elevation_m": 1744,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": 33.1039,
+      "longitude": 131.2465
+    },
+    "note": "山と溪谷は1748mと記載",
+    "elevation_source": "国土地理院「日本の主な山岳標高」"
+  },
+  {
+    "mountain_id": "taisen",
+    "name": "大船山",
+    "elevation_m": 1786,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "note": "位置は未確認",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "hiji",
+    "name": "平治岳",
+    "elevation_m": 1643,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "note": "位置は未確認",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "kurodake",
+    "name": "黒岳（高塚山）",
+    "elevation_m": 1587,
+    "area": "久住",
+    "in_app": false,
+    "app_destination_ids": [],
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "note": "位置は未確認",
+    "elevation_source": "山と溪谷オンライン"
+  },
+  {
+    "mountain_id": "kura",
+    "name": "鞍岳",
+    "elevation_m": 1118,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "kura"
+    ],
+    "location": {
+      "latitude": 32.953584,
+      "longitude": 130.933857
+    },
+    "note": "北西外輪山",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "tsumushi",
+    "name": "ツームシ山",
+    "elevation_m": 1064,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "tsumushi"
+    ],
+    "location": {
+      "latitude": 32.963811,
+      "longitude": 130.94274
+    },
+    "note": "",
+    "elevation_source": "地理院地図"
+  },
+  {
+    "mountain_id": "hase",
+    "name": "長谷峠",
+    "elevation_m": 866,
+    "area": "高森",
+    "in_app": true,
+    "app_destination_ids": [
+      "hase"
+    ],
+    "location": {
+      "latitude": 32.791965,
+      "longitude": 131.100712
+    },
+    "note": "山ではなく峠。アプリの行き先なので入れている",
+    "elevation_source": "地理院の標高（アプリのデータ）"
+  },
+  {
+    "mountain_id": "takachiho",
+    "name": "高千穂野",
+    "elevation_m": 1102,
+    "area": "高森",
+    "in_app": true,
+    "app_destination_ids": [
+      "takachiho"
+    ],
+    "location": {
+      "latitude": 32.791171,
+      "longitude": 131.068997
+    },
+    "note": "南外輪山",
+    "elevation_source": "地理院の標高（アプリのデータ）"
+  },
+  {
+    "mountain_id": "daikan",
+    "name": "大観峰",
+    "elevation_m": 936,
+    "area": "阿蘇",
+    "in_app": true,
+    "app_destination_ids": [
+      "daikan"
+    ],
+    "location": {
+      "latitude": 32.996374,
+      "longitude": 131.067226
+    },
+    "note": "北外輪山の展望所",
+    "elevation_source": "地理院地図"
+  }
+]

@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>やまナビ</title>
+<meta name="claude:search" content="登山中にスマホのGPSで現在地を地図・3D地形・上から見た図に出し、目的地や次の分岐までの道のり・時間・標高、ルート外れ、日の入りまでの時間を知らせる登山ナビ。断面図をなぞると距離と標高が読め、地図をタップすると距離が測れる。">
+<meta name="theme-color" content="#10201a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#10201a;--ink:#eef3ec;--mut:#a9bdb0;--card:#1a2e25;--line:#2f4a3c;--acc:#ff7a3d;--ok:#7fd49a;--warn:#ffcc4d;--bad:#ff5a5a}
+body.lite{--bg:#f6f7f2;--ink:#101510;--mut:#4a564d;--card:#ffffff;--line:#c9d2c8;--acc:#e8572a;--ok:#1f7a3b;--warn:#8a5a00}
+body.lite #gps.ng,body.lite #demo p{color:#8a5a00}body.lite .leg.next{background:#fff1e8}body.lite #needle{background:#f0f2ee}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:env(safe-area-inset-bottom);overflow-x:clip}
+header{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;position:sticky;top:0;background:var(--bg);z-index:1000}
+header h1{font-size:17px;margin:0;font-weight:800;white-space:nowrap}
+select,button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+select{flex:1}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+#banner{display:none;padding:10px 12px;font-weight:800;color:#111}
+#banner.warn{display:block;background:var(--warn)}#banner.bad{display:block;background:var(--bad);color:#fff}
+.tabs{display:flex;gap:6px;padding:0 10px 8px}
+#course{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:0 10px 8px;font-size:12px;color:var(--mut)}
+#course label span{display:block;margin:0 0 2px 2px}
+#course select{min-height:38px;font-size:14px;width:100%;padding:0 6px}
+.seg{grid-column:1/-1;display:flex;gap:6px}.seg button{flex:1;min-height:38px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ok);color:#111;border-color:var(--ok);font-weight:800}
+#unv{display:none;margin:8px 10px 0;padding:8px 10px;border-radius:10px;font-size:13px!important;background:#3a2a10;color:#ffd98a;font-size:14px}
+body.lite #unv{background:#fff3d6;color:#6a4500}
+#th a,#safe a,#cconst a,#mt a,#passlog a{color:#8fd0ff}body.lite #th a,body.lite #safe a,body.lite #cconst a,body.lite #mt a{color:#0645ad}
+#unv.closed{background:#5a1414;color:#ffd0d0}body.lite #unv.closed{background:#ffe0e0;color:#8a0000}
+.thp{margin:6px 0 10px}.thp img{width:100%;border-radius:10px;display:block}.thp figcaption{font-size:12px;opacity:.85;margin-top:4px;line-height:1.5}
+.glist{list-style:none;padding:0;margin:0 0 6px}.gi{padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25);position:relative;padding-right:52px}.gi label{display:flex;align-items:flex-start;gap:8px;font-size:15px;margin:0}.gi input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;min-height:0;margin:1px 0 0;padding:0}.gi small{opacity:.75;display:block;margin-left:30px}#gStay{width:22px;height:22px;min-height:0;vertical-align:middle;margin:0 4px 0 0}.gdone label{opacity:.6;text-decoration:line-through}.gx{position:absolute;right:0;top:6px;min-height:32px;padding:2px 8px;font-size:12px}.thdb{border:1px solid rgba(128,128,128,.35);border-radius:8px;margin:4px 0;padding:4px 8px}.thdb summary{cursor:pointer;line-height:1.5;display:block}.thdb summary .lv{white-space:nowrap;display:inline-block;margin-right:4px}.thshort{opacity:.75;font-size:13px;display:block}.lv{display:inline-block;padding:0 6px;border-radius:6px;font-size:12px;background:#555;color:#fff}.lv1{background:#2e7d32}.lv2{background:#9a6a00}.lv3{background:#c0392b}.lv9{background:#6b0000}
+.kv{display:grid;grid-template-columns:5.2em 1fr;gap:4px 8px;font-size:14px;margin:6px 0}.kv b{font-weight:700;opacity:.8}
+#famtext{width:100%;min-height:9em;font-size:14px;border-radius:8px;padding:8px;box-sizing:border-box}
+.tabs button{flex:1;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc);font-weight:800}
+#view{position:relative;height:50vh;min-height:260px;background:#cfd8cc;touch-action:none;overflow:hidden}
+#map,#cv{position:absolute;inset:0;width:100%;height:100%}
+#cv{display:none}
+#vbtn{position:absolute;right:8px;bottom:8px;z-index:500;display:flex;flex-direction:column;gap:6px}
+#vbtn button{min-width:44px;background:#ffffffee;color:#111;border-color:#bbb;font-weight:700;padding:0 8px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:8px;white-space:nowrap;z-index:500;background:#ffffffd9;color:#111;font-size:12px;border-radius:8px;padding:3px 8px;max-width:60%}
+#measure{position:absolute;left:8px;top:8px;z-index:600;background:#fff;color:#111;font-size:14px;border-radius:10px;padding:6px 10px;display:none;box-shadow:0 2px 8px #0005;max-width:75%}
+#chip{position:absolute;left:8px;bottom:8px;z-index:550;background:#10201aee;color:#fff;border-radius:12px;padding:6px 10px;font-weight:800;font-size:15px;line-height:1.3;max-width:calc(100% - 70px);display:none;font-variant-numeric:tabular-nums}
+#chip small{display:block;font-weight:600;font-size:12px;opacity:.85}
+#gps{font-size:13px;color:var(--mut);padding:6px 12px}
+#gps.ok{color:var(--ok)}#gps.ng{color:var(--warn)}
+#demo{display:none;padding:0 12px 8px}
+#demo input{width:100%;min-height:36px;padding:0;background:transparent;border:0}
+#demo p{margin:0;font-size:13px;color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 10px 10px}
+.c{background:var(--card);border-radius:12px;padding:9px 11px}
+.c small{display:block;color:var(--mut);font-size:13px}
+.c b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.c i{font-style:normal;font-size:13px;color:var(--mut);display:block}
+.hero{grid-column:1/-1;display:flex;gap:12px;align-items:center}
+.hero b{font-size:38px}
+#needle{width:64px;height:64px;flex:none;border-radius:50%;background:#0c1712;border:2px solid var(--line);display:grid;place-items:center}
+#needle svg{width:46px;height:46px;transition:transform .25s}
+h2{font-size:16px;margin:4px 12px 6px}
+#legs{margin:0 10px 10px;background:var(--card);border-radius:12px;overflow:hidden}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;padding:8px 12px;border-top:1px solid var(--line);align-items:baseline}
+.leg:first-child{border-top:0}
+.leg b{font-weight:700}.leg .n{font-variant-numeric:tabular-nums;text-align:right}
+.leg small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.leg.next{background:#24402f}
+.leg.done{opacity:.5}
+#profbox{margin:0 10px 10px;background:var(--card);border-radius:12px;padding:8px 6px 4px}
+#prof{width:100%;height:190px;display:block;touch-action:none;color:var(--ink)}
+#read{font-size:14px;margin:2px 8px 6px;min-height:2.6em}
+.row{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
+.row>*{flex:1 1 40%}
+.on{background:var(--acc)!important;color:#111!important;border-color:var(--acc)!important}
+details{margin:0 10px 10px;background:var(--card);border-radius:12px;padding:6px 12px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+#coord{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;user-select:all;margin:6px 0}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
+ul.note{padding-left:1.2em}
+.me{width:18px;height:18px;border-radius:50%;background:#1e88ff;border:3px solid #fff;box-shadow:0 0 0 3px #1e88ff55}
+.pin{background:#fff;color:#111;font-weight:800;font-size:12px;border-radius:8px;padding:2px 6px;white-space:nowrap;border:2px solid #333;transform:translate(-50%,-120%);display:inline-block}
+.pin.d{background:var(--acc)}.pin.j{background:var(--warn);font-weight:600}
+#stat{font-size:13px;color:var(--mut)}
+@media(min-width:900px){body{max-width:900px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){#needle svg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>やまナビ</h1><button id="lite" aria-label="明るい表示に切り替え" title="日なたで見やすい明るい表示" style="min-width:44px;padding:0 8px">☀</button>
+  <select id="dest" aria-label="目的地"></select>
+</header>
+<div id="banner" role="alert"></div>
+<div id="course">
+  <label><span>行きの道</span><select id="selGo"></select></label>
+  <label><span>帰りの道</span><select id="selBack"></select></label>
+  <div class="seg" role="group" aria-label="今歩いているのは"><button id="phGo" aria-pressed="true">いま行き</button><button id="phBack" aria-pressed="false">いま帰り</button></div>
+</div>
+<div class="tabs" role="group" aria-label="見え方">
+  <button id="tMap" aria-pressed="true">地図</button>
+  <button id="t3d" aria-pressed="false">3D</button>
+  <button id="tTop" aria-pressed="false">上から</button>
+</div>
+<div id="view">
+  <div id="map"></div>
+  <canvas id="cv" aria-label="地形の図"></canvas>
+  <div id="measure" role="status"></div>
+  <div id="chip" aria-live="polite"></div>
+  <div id="hint">地図をタップすると、そこまでの距離が出ます</div>
+  <div id="vbtn"><button id="follow" aria-label="現在地に戻す">◎</button><button id="ve" hidden>高さ×1.5</button><button id="north" hidden aria-label="北を上にする">北</button></div>
+</div>
+<div id="unv" role="note"></div>
+<div id="gps">位置情報を待っています…</div>
+<div id="demo"><p id="demoT">今いる所を合わせてください：つまみでルート上を動かすか、「上から」の図をタップして「ここにいる」を押します。</p><input id="demoR" type="range" min="0" max="1000" value="350" aria-label="試しの位置"></div>
+<div class="grid">
+  <div class="c hero">
+    <div id="needle" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 L28 30 L20 25 L12 30 Z" fill="#ff7a3d" stroke="#fff" stroke-width="1.5"/></svg></div>
+    <div><small id="destlabel">目的地まで</small><b id="dist">--</b><i id="dir">方角 --</i></div>
+  </div>
+  <div class="c"><small>到着の目安</small><b id="eta">--</b><i id="etasub"></i></div>
+  <div class="c"><small>これからの登り / 下り</small><b id="updn" style="font-size:21px">--</b><i id="alt">今の標高 --</i></div>
+  <div class="c"><small>登山口まで</small><b id="back">--</b><i id="backsub"></i></div>
+  <div class="c"><small id="tlabel">下山開始の目安まで</small><b id="tleft">--</b><i id="sunset">日の入り --</i></div>
+  <div class="c"><small>歩いた距離</small><b id="walked">--</b><i id="elapsed">記録を始めると測ります</i></div>
+  <div class="c"><small>ペース</small><b id="pace">--</b><i id="climbed">登り -- / 下り --</i></div>
+</div>
+<h2>この先の地点</h2>
+<div id="legs"></div>
+<p id="passlog" class="note" style="margin:4px 12px"></p>
+<details id="thbox" open>
+  <summary>登山口（駐車場・トイレ・道路・難しさ）と写真</summary>
+  <div id="mt"></div>
+  <div id="th"></div>
+</details>
+<details id="safebox">
+  <summary>出かける前に（規制・登山届・天気）</summary>
+  <div id="safe"></div>
+</details>
+<details id="gearbox">
+  <summary>持ち物チェック・山頂の気温</summary>
+  <div class="row" style="padding:6px 0 2px">
+    <label class="note" style="margin:0">季節 <select id="gSeason" style="min-height:40px"><option value="auto">今の季節</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
+    <label class="note" style="margin:0;white-space:nowrap"><input id="gStay" type="checkbox"> 泊まり</label>
+  </div>
+  <div id="gear"></div>
+  <h3 style="font-size:15px;margin:10px 0 2px">山頂付近の気温の目安</h3>
+  <div class="row" style="padding:2px 0">
+    <label class="note" style="margin:0;white-space:nowrap">登山口の気温 <input id="tBase" type="number" step="1" placeholder="例 8" style="min-height:40px;width:4.5em"> ℃</label>
+    <label class="note" style="margin:0;white-space:nowrap">風 <select id="tWind" style="min-height:40px"><option value="0">ほぼなし</option><option value="5" selected>5 m/s</option><option value="10">10 m/s</option><option value="15">15 m/s</option></select></label>
+  </div>
+  <p class="note" id="tempout"></p>
+  <p class="note">天気を確かめる所：<a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=430000" target="_blank" rel="noopener">気象庁 熊本県の天気予報</a>、<a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=440000" target="_blank" rel="noopener">気象庁 大分県の天気予報</a>、<a href="https://www.data.jma.go.jp/vois/data/report/activity_info/503.html" target="_blank" rel="noopener">阿蘇山の火山の状況</a>、<a href="https://www.data.jma.go.jp/vois/data/report/activity_info/502.html" target="_blank" rel="noopener">九重山の火山の状況</a>。</p>
+</details>
+<details id="planbox">
+  <summary>計画表（行きと帰りの到着予定・速さ・休憩）</summary>
+  <div class="row" style="padding:6px 0 4px">
+    <label class="note" style="margin:0;white-space:nowrap">出発 <input id="pStart" type="time" value="11:30" style="min-height:40px"></label>
+    <label class="note" style="margin:0;white-space:nowrap">休み <input id="pRest" type="number" min="0" max="180" step="5" value="20" style="min-height:40px;width:4.5em"> 分</label>
+    <label class="note" style="margin:0;white-space:nowrap">速さ <select id="pPace" style="min-height:40px"><option value="1.3">ゆっくり</option><option value="1">ふつう</option><option value="0.8">はやい</option></select></label>
+    <label class="note" style="margin:0;white-space:nowrap">休憩 <select id="pRestH" style="min-height:40px"><option value="0">なし</option><option value="5">1時間に5分</option><option value="10">1時間に10分</option></select></label>
+    <label class="note" style="margin:0;flex:1 1 100%"><input id="pRound" type="checkbox" checked style="min-height:auto;width:20px;height:20px;vertical-align:middle"> 往復（登山口に戻る）</label>
+  </div>
+  <p class="note" style="margin:0 0 6px">出発時刻を入れると、歩いている間に「予定より何分遅れ」も出ます。</p><div id="plan"></div>
+  <p class="note" id="planNote"></p>
+  <p class="note" id="cconst"></p>
+  <div class="row" style="padding:0 0 6px">
+    <label class="note" style="margin:0;white-space:nowrap">体重 <input id="pWt" type="number" min="20" max="150" value="60" style="min-height:40px;width:4.5em"> kg</label>
+    <label class="note" style="margin:0;white-space:nowrap">荷物 <input id="pPack" type="number" min="0" max="40" value="5" style="min-height:40px;width:4em"> kg</label>
+  </div>
+  <h3 style="font-size:15px;margin:10px 0 4px">家族に予定を伝える</h3>
+  <p class="note" style="margin:0 0 6px">行き先・道・下山予定・登山口の位置をまとめた文です。送る前に読み直して、必要なら直してください。</p>
+  <textarea id="famtext" aria-label="家族に送る予定の文"></textarea>
+  <div class="row" style="padding:6px 0 8px"><button id="famcopy">文をコピー</button><button id="famshare">メッセージで送る</button><button id="famdone">下山しましたの文</button></div>
+</details>
+<h2>断面図</h2>
+<div id="profbox"><svg id="prof" role="img" aria-label="ルートの距離と標高"></svg><p class="note" style="margin:0 8px;font-size:12px">下の赤い印は傾きが20%以上の急な所（足元に注意）</p><p id="read" aria-live="polite">図をなぞると、その場所までの距離・標高・時間が出ます。</p></div>
+<div class="row">
+  <button id="rec">記録を始める</button>
+  <button id="wake">画面を消さない</button>
+  <button id="voice">音声で知らせる</button>
+  <button id="addpt">今の場所を登録</button>
+  <button id="gpx_out">軌跡を保存（GPX）</button>
+  <button id="eco">電池を節約</button>
+</div>
+<details open>
+  <summary>緊急時：今の位置を伝える</summary>
+  <p id="coord">--</p>
+  <p id="coord2" class="note"></p>
+  <div class="row" style="padding:0 0 8px"><button id="copy">座標をコピー</button><button id="share">メッセージで送る</button></div>
+  <p class="note">遭難やけがのときは110番（警察）か119番（救急）に電話し、この座標を伝えます。電池を残すため、画面は必要な時だけつけてください。</p>
+  <p class="note" id="batt"></p>
+</details>
+<details>
+  <summary>地図を保存（圏外で使う）</summary>
+  <p class="note">「地図」で今映っている範囲を、拡大して見られる段階まで端末に保存します。電波のある所で押してください。「3D」と「上から」は最初から圏外でも見られます。</p>
+  <div class="row" style="padding:0 0 8px"><button id="save">この範囲の地図を保存</button></div>
+  <p id="stat"></p>
+</details>
+<details>
+  <summary>ルートと目的地</summary>
+  <p class="note" id="routeinfo"></p>
+  <div class="row" style="padding:0 0 8px">
+    <label style="flex:1 1 100%"><span class="note">GPX・GeoJSONのルートを読み込む（YAMAPやヤマレコから書き出したファイルも使えます）</span><br><input type="file" id="gpx" accept=".gpx,.geojson,.json,application/gpx+xml,application/json" style="width:100%;padding:8px"></label>
+    <button id="clearroute">読み込んだルートを消す</button>
+    <button id="clearpts">登録した地点を消す</button>
+    <button id="cleartrack">軌跡を消す</button>
+  </div>
+  <p class="note">下山開始の目安：<input id="leaveby" type="time" style="min-height:40px"> （空なら日の入りの3時間前）</p>
+</details>
+<details>
+  <summary>データの確かめと直した所（2026年12月23日）</summary>
+  <ul class="note">
+    <li>登山口データベース：阿蘇・高森・久住の登山口28か所を、環境省・九州森林管理局・熊本県・大分県・気象庁・自治体の公式ページを中心に、山と溪谷オンラインと旅行メディアで補って調べました。確かめられなかった数値や設備は「不明」のままです。座標は21か所、標高は国土地理院の標高データで確かめました。</li>
+    <li>12月23日に分かった注意：四季の里旭志（鞍岳のふもと）は休館中で、屋外トイレは使えます（菊池市）。くじゅうの一番水登山口は7月の大雨で閉鎖中。今水〜柳ヶ水の道は2027年3月まで通行止め。久住分れのトイレは冬季閉鎖（くじゅうファンクラブ）。</li>
+    <li>道路：防災情報くまもとの地図（12月23日）で、登山口へ向かう道に全面通行止めは見当たりませんでした。国道265号の高森〜箱石峠の間に工事の表示があります（内容は未確認）。</li>
+    <li>根子岳：県の通行不可の一覧（9月2日更新）に、箱石尾根と釣井尾根は入っていません。ただ「通れる」と書いた公式の情報も見つからず、未確認です。</li>
+    <li>データは「データ」の下のボタンでJSONとして保存できます。</li>
+    <li>阿蘇五岳の山頂：国土地理院「日本の主な山岳標高」と照らし合わせ、高岳1592m・中岳1506m・杵島岳1326m・烏帽子岳1337m・根子岳（天狗峰）1433mで一致。位置のずれは数mでした。</li>
+    <li>登山口と山頂の標高：地理院の標高データで、冠ヶ岳1154.1m、地蔵峠1088m（アプリは1086m）、仙酔峡904m、根子岳東峰1406.5m（地図の値は1408m）。草千里は1147mとしていたのを1139mに直しました。</li>
+    <li>草千里の出発点：博物館の建物の位置になっていたので、駐車場の位置に直しました。</li>
+    <li>通れない道：熊本県のページ（9月2日更新）で、根子岳の大戸尾根ルートと、高岳から日ノ尾峠へ下る日ノ尾尾根ルートが「通行不可」でした。大戸尾根には赤い注意を出し、日ノ尾峠への下りは帰りの道から外しました。</li>
+    <li>立入禁止の範囲：気象庁の12月18日の情報で、噴火警戒レベル2・中岳第一火口からおおむね1kmを確認。中岳への道はこの範囲の外側で、いちばん近い所で火口から約1.1kmです。</li>
+    <li>くじゅう・俵山（北の尾根）・鞍岳・南外輪山・大観峰の道は、3D地図と同じデータ（地理院地図の線をなぞったもの）です。長者原から雨ヶ池越までは、環境省の公表3.5kmより短い2.6kmで出ます。山頂の標高は国土地理院の公表値に合わせ、久住山は1786m（三角点1786.5mを地理院の一覧どおりに）としました。</li>
+    <li>まだ確かめられていないこと：五岳の道の今の状態、地蔵峠と鉄塔下の駐車台数、草千里の駐車料金とトイレ。</li>
+  </ul>
+  <div class="row"><button id="db_th">登山口データ（JSON）</button><button id="db_mt">山とIDの対応表（JSON）</button></div>
+</details>
+<details>
+  <summary>使い方と注意</summary>
+  <ul class="note">
+    <li>ホーム画面に追加すると、次からアイコンをタップするだけで開けます（Chromeの︙メニュー →「ホーム画面に追加」）。</li>
+    <li>冠ヶ岳・俵山・大矢岳・大矢野岳は、地理院地図の登山道から作ったルートで道のりを出します。3Dと上からの図、断面図も同じデータです。</li>
+    <li>到着の目安は、記録中は自分の歩く速さ、それ以外は平地4.5km/時、登り毎時400m、下り毎時800mで計算します（休憩は含みません）。この道の過去の記録では、地蔵峠から山頂まで約1時間〜1時間40分です。</li>
+    <li>「持ち物チェック」は、季節（今の月から）と山に合わせて、必ず持つ物とあると便利な物を出します。チェックはその日だけ残り、「外す」で持っていかない物を消せます。山頂付近の気温の目安も出せます。日の入りや下山時刻のお知らせは出しません（時刻は上の数字と計画表で見られます）。</li>
+    <li>ルートから50m以上離れたときと、分岐の70m手前で知らせます。離れたときは、道に戻る向きと距離も出ます。分岐では標識も見てください。</li>
+    <li>GPSで位置が取れているときは、地点を通った時刻を残し、計画と比べます。記録中に20分ほど同じ場所にいると、知らせます。軌跡はGPXファイルで保存でき、GPXに対応した地図アプリやサイトに読み込めます。</li>
+    <li>登山口の上からの写真は国土地理院の空中写真、山の写真はWikimedia Commonsで自由に使えるものを、作者名とライセンスを付けて載せています。</li>
+    <li>地図と標高は国土地理院のデータです。記録はこのスマホの中だけに残り、どこにも送りません。</li>
+  </ul>
+  <p class="note">やまナビ v10.1</p>
+</details>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const VER='v10.1';
+// ---- 目的地（座標・標高・登山道は国土地理院の地理院地図と標高タイルから作ったデータ）
+const PRESETS=[
+  {id:'kanmuri',name:'冠ヶ岳 山頂（1154m）',lat:32.808081,lon:130.976245,ele:1154,leaveBy:'14:00'},
+  {id:'tawara',name:'俵山（1095m）',lat:32.838235,lon:130.969425,ele:1095},
+  {id:'oya',name:'大矢岳（1220m）',lat:32.793896,lon:130.999198,ele:1220},
+  {id:'oyano',name:'大矢野岳（1236m）',lat:32.788809,lon:131.005077,ele:1236},
+  {id:'jizo',name:'地蔵峠 登山口・駐車場',lat:32.799129,lon:130.995072,ele:1086,start:true},
+  {id:'takadake',name:'高岳（1592m）',lat:32.88438,lon:131.103888,ele:1592,area:'gogaku',from:'senzui',group:'阿蘇五岳'},
+  {id:'nakadake',name:'中岳（1506m）',lat:32.883552,lon:131.096978,ele:1506,area:'gogaku',from:'senzui',group:'阿蘇五岳'},
+  {id:'neko',name:'根子岳 東峰（1408m・道は通行不可）',lat:32.885426,lon:131.150665,ele:1408,area:'gogaku',from:'ooto',group:'阿蘇五岳'},
+  {id:'kishima',name:'杵島岳（1326m）',lat:32.892741,lon:131.057882,ele:1326,area:'gogaku',from:'kusa',group:'阿蘇五岳'},
+  {id:'eboshi',name:'烏帽子岳（1337m）',lat:32.873712,lon:131.057968,ele:1337,area:'gogaku',from:'kusa',group:'阿蘇五岳'},
+  {id:'kujusan',name:'久住山（1786m・牧ノ戸峠から）',lat:33.082193,lon:131.240916,ele:1786,area:'kuju',from:'makinoto',group:'kuju'},
+  {id:'kujusan2',name:'久住山（長者原から すがもり越経由）',lat:33.082193,lon:131.240916,ele:1786,area:'kuju',from:'choja',group:'kuju'},
+  {id:'kujunaka',name:'中岳（1791m・九州本土の最高峰）',lat:33.086004,lon:131.249113,ele:1791,area:'kuju',from:'makinoto',group:'kuju'},
+  {id:'hokke',name:'法華院温泉（長者原から 雨ヶ池越）',lat:33.095101,lon:131.255164,ele:1312,area:'kuju',from:'choja',group:'kuju'},
+  {id:'tawara2',name:'俵山（1095m・俵山峠の側から）',lat:32.838203,lon:130.970206,ele:1095,area:'tawara',from:'tawaratoge',group:'other'},
+  {id:'kura',name:'鞍岳（1118m・西の尾根から）',lat:32.953584,lon:130.933857,ele:1118,area:'kura',from:'kuraw',group:'other'},
+  {id:'tsumushi',name:'ツームシ山（1064m・鞍岳経由）',lat:32.963811,lon:130.94274,ele:1064,area:'kura',from:'kuraw',group:'other'},
+  {id:'hase',name:'長谷峠（清水峠から 九州自然歩道）',lat:32.791965,lon:131.100712,ele:866,area:'south',from:'shimizu',group:'other'},
+  {id:'takachiho',name:'高千穂野（清水峠から）',lat:32.791171,lon:131.068997,ele:1102,area:'south',from:'shimizu',group:'other'},
+  {id:'daikan',name:'大観峰（936m・遊歩道）',lat:32.996374,lon:131.067226,ele:936,area:'daikan',from:'daikanp',group:'other'}
+];
+// 登山口（目的地ごとの出発点）
+const STARTS={senzui:{id:'senzui',name:'仙酔峡 登山口',lat:32.899768,lon:131.102514,ele:904,start:true},kusa:{id:'kusa',name:'草千里の駐車場',lat:32.88557,lon:131.05343,ele:1139,start:true},ooto:{id:'ooto',name:'大戸尾根の登山口',lat:32.886903,lon:131.166973,ele:932,start:true},
+  makinoto:{id:'makinoto',name:'牧ノ戸峠',lat:33.096539,lon:131.208258,ele:1333,start:true},choja:{id:'choja',name:'長者原',lat:33.118467,lon:131.230145,ele:1036,start:true},
+  tawaratoge:{id:'tawaratoge',name:'俵山の北の尾根の登り口',lat:32.851074,lon:130.981965,ele:836,start:true},kuraw:{id:'kuraw',name:'鞍岳の西の尾根の下（旭志方面）',lat:32.951388,lon:130.913944,ele:613,start:true},
+  shimizu:{id:'shimizu',name:'清水峠',lat:32.790558,lon:131.085563,ele:939,start:true},daikanp:{id:'daikanp',name:'大観峰の遊歩道の下',lat:32.999954,lon:131.064835,ele:793,start:true}};
+const AREA_FILES={kanmuri:['route/kanmuri.geojson','route/kanmuri_base.jpg'],gogaku:['route/gogaku.geojson','route/gogaku_base.jpg'],kuju:['route/kuju.geojson','route/kuju_base.jpg'],tawara:['route/tawara.geojson','route/tawara_base.jpg'],kura:['route/kura.geojson','route/kura_base.jpg'],south:['route/south.geojson','route/south_base.jpg'],daikan:['route/daikan.geojson','route/daikan_base.jpg']};
+// 行きと帰りに選べる道（目的地ごと）。ok:false は地図の線をなぞっただけで現地の様子を確かめていない道
+const COURSES={
+  kanmuri:{go:[['main','尾根の道'],['tetto_r','鉄塔コース（未確認）']],back:[['main_r','同じ道を戻る'],['main_road','途中から車道'],['tetto','鉄塔コース（未確認）']]},
+  tawara:{go:[['tawara','尾根の道→護王峠']],back:[['tawara_r','同じ道を戻る'],['tawara_road','途中から車道']]},
+  oya:{go:[['south','地蔵峠から南へ']],back:[['south_r','同じ道を戻る']]},
+  oyano:{go:[['south','地蔵峠から大矢岳経由']],back:[['south_r','同じ道を戻る']]},
+  takadake:{go:[['sensui_taka','仙酔尾根（未確認）']],back:[['sensui_taka_r','同じ道を戻る（未確認）']]},
+  nakadake:{go:[['sensui_naka','仙酔尾根→高岳→中岳（未確認）']],back:[['sensui_naka_r','同じ道を戻る（未確認）']]},
+  neko:{go:[['neko_ooto','大戸尾根（県が通行不可としている道）']],back:[['neko_ooto_r','同じ道を戻る（通行不可の道）']]},
+  kishima:{go:[['kusa_kishima','草千里から（未確認）']],back:[['kusa_kishima_r','同じ道を戻る（未確認）']]},
+  eboshi:{go:[['kusa_eboshi','草千里から（未確認）']],back:[['kusa_eboshi_r','同じ道を戻る（未確認）']]},
+  kujusan:{go:[['kj_makinoto','沓掛山・久住分れ経由（未確認）']],back:[['kj_makinoto_r','同じ道を戻る（未確認）']]},
+  kujusan2:{go:[['kj_sugakuju','すがもり越・北千里浜・久住分れ（未確認）']],back:[['kj_sugakuju_r','同じ道を戻る（未確認）']]},
+  kujunaka:{go:[['kj_makinaka','久住分れ・御池経由（未確認）']],back:[['kj_makinaka_r','同じ道を戻る（未確認）']]},
+  hokke:{go:[['kj_amagaike','雨ヶ池越・坊ガツル（未確認）']],back:[['kj_amagaike_r','同じ道を戻る（未確認）']]},
+  tawara2:{go:[['tw_toge','北の尾根（未確認）']],back:[['tw_toge_r','同じ道を戻る（未確認）']]},
+  kura:{go:[['kr_west_r','西の尾根（未確認）']],back:[['kr_west','同じ道を戻る（未確認）']]},
+  tsumushi:{go:[['kr_ts','西の尾根→鞍岳（未確認）']],back:[['kr_ts_r','同じ道を戻る（未確認）']]},
+  hase:{go:[['so_ridge','九州自然歩道（未確認）']],back:[['so_ridge_r','同じ道を戻る（未確認）']]},
+  takachiho:{go:[['so_takachiho','尾根の道（未確認）']],back:[['so_takachiho_r','同じ道を戻る（未確認）']]},
+  daikan:{go:[['dk_walk','遊歩道（未確認）']],back:[['dk_walk_r','同じ道を戻る（未確認）']]}
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('yamanavi.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('yamanavi.'+k,JSON.stringify(v))}catch(e){}}};
+let custom=store.get('custom',[]),track=store.get('track',[]),recording=store.get('recording',false),recStart=store.get('recStart',null);
+let phase=store.get('phase','go'),sel=store.get('sel',{}),paceF=store.get('paceF',1),restH=store.get('restH',0),arrivedAt=null,
+    destId=store.get('dest','kanmuri'),userRoute=store.get('userRoute',null),leaveBy=store.get('leaveBy',''),voiceOn=store.get('voice',false);
+let TETTO=null,ROADWALK=null,pos=null,realPos=false,demo=false,follow=true,wakeLock=null,demEle=null,demAt=0,heading=null,routes={},WPTS=[],DEM=null,ROAD=null;
+let mtShown=false,mtAt=0,thReady=false,banWarned=false,tileFail=false,offCount=0,offWarned=false,lastSpeak=0,lastJunction=null,view='map',cursor=null;
+
+// ---- 計算
+const R=6371000,rad=d=>d*Math.PI/180;
+function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+const DIRS=['北','北東','東','南東','南','南西','西','北西'];
+const dirName=b=>DIRS[Math.round(b/45)%8];
+const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km';
+const fmtMin=min=>{min=Math.max(0,Math.round(min));return min<60?min+'分':Math.floor(min/60)+'時間'+(min%60?min%60+'分':'')};
+const hm=t=>t.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+const dms=(v,p,n)=>{const s=v<0?n:p;v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60),x=((v-d)*60-m)*60;return `${s}${d}°${m}′${x.toFixed(1)}″`};
+function sunset(date,lat,lon){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+  const n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(n-1);
+  const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const decl=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const ha=Math.acos(Math.cos(rad(90.833))/(Math.cos(rad(lat))*Math.cos(decl))-Math.tan(rad(lat))*Math.tan(decl))*180/Math.PI;
+  return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+(720-4*(lon-ha)-eq)*6e4);
+}
+// ルートの準備：累積距離
+function prep(r){const c=[0];for(let i=1;i<r.line.length;i++)c.push(c[i-1]+dist(r.line[i-1][0],r.line[i-1][1],r.line[i][0],r.line[i][1]));r.cum=c;r.len=c[c.length-1];return r}
+function nearestOnLine(r,lat,lon){
+  const line=r.line,kx=Math.cos(rad(lat))*111320,ky=110540;let best={d:1e12,i:1,along:0};
+  for(let i=1;i<line.length;i++){
+    const ax=(line[i-1][1]-lon)*kx,ay=(line[i-1][0]-lat)*ky,bx=(line[i][1]-lon)*kx,by=(line[i][0]-lat)*ky;
+    const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<best.d)best={d,i,along:r.cum[i-1]+t*(r.cum[i]-r.cum[i-1])};
+  }return best;
+}
+function pointAt(r,along){let i=1;while(i<r.line.length-1&&r.cum[i]<along)i++;const a=r.line[i-1],b=r.line[i],s=r.cum[i]-r.cum[i-1],t=s?(along-r.cum[i-1])/s:0;
+  return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]!=null&&b[2]!=null?a[2]+(b[2]-a[2])*t:null]}
+// 区間の登り・下り（ならして）
+function upDown(r,a0,a1){if(a1<a0)[a0,a1]=[a1,a0];let up=0,dn=0,prev=null;for(let s=a0;s<=a1+1;s+=20){const z=pointAt(r,Math.min(s,a1))[2];if(z==null)continue;if(prev!=null){const x=z-prev;if(x>0)up+=x;else dn-=x}prev=z}return{up,dn}}
+const walkMin=(m,up,dn,kmh)=>{const k=4.5/kmh;const t=m/1000/kmh*60+(up/400*60+dn/800*60)*k;return t*(1+restH/60)};
+
+// ---- 目的地
+const all=()=>PRESETS.concat(custom);
+const startPt=()=>{const d=all().find(p=>p.id===destId);return d&&d.from&&STARTS[d.from]||PRESETS.find(p=>p.start)};
+const areaOf=()=>{const d=all().find(p=>p.id===destId);return d&&d.area||'kanmuri'};
+const curDest=()=>all().find(p=>p.id===destId)||PRESETS[0];
+function fillDest(){if(!all().some(p=>p.id===destId))destId='kanmuri';const opt=p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`;
+  $('dest').innerHTML=`<optgroup label="外輪山（冠ヶ岳まわり）">${PRESETS.filter(p=>!p.group).map(opt).join('')}</optgroup><optgroup label="阿蘇五岳（道は未確認）">${PRESETS.filter(p=>p.group==='阿蘇五岳').map(opt).join('')}</optgroup><optgroup label="くじゅう・大分県（道は未確認）">${PRESETS.filter(p=>p.group==='kuju').map(opt).join('')}</optgroup><optgroup label="俵山・鞍岳・南外輪山・大観峰（道は未確認）">${PRESETS.filter(p=>p.group==='other').map(opt).join('')}</optgroup>`+(custom.length?`<optgroup label="登録した地点">${custom.map(opt).join('')}</optgroup>`:'');$('dest').value=destId}
+fillDest();
+$('dest').onchange=async e=>{const oldA=areaOf();famEdited=false;destId=e.target.value;if(!LOADED[areaOf()]){$('routeinfo').textContent='道のデータを読み込んでいます…';await ensureArea(areaOf());$('routeinfo').textContent=''}if(areaOf()!==oldA){T.setArea(areaOf());if(map&&!realPos){const d=curDest();map.setView([d.lat,d.lon],areaOf()==='south'||areaOf()==='daikan'?13:14)}}store.set('dest',destId);phase='go';store.set('phase',phase);fillCourse();cursor=null;$('read').textContent='図をなぞると、その場所までの距離・標高・時間が出ます。';drawPins();drawRoute();if(demo)demoMove();update()};
+$('leaveby').value=leaveBy;$('leaveby').onchange=e=>{leaveBy=e.target.value;store.set('leaveBy',leaveBy);update()};
+const course=()=>{const c=COURSES[destId];if(!c)return null;const s=sel[destId]||{};const go=c.go.some(o=>o[0]===s.go)?s.go:c.go[0][0],back=c.back.some(o=>o[0]===s.back)?s.back:c.back[0][0];return{go,back}};
+const targetPt=()=>{if(phase!=='back')return curDest();const r=activeRoute(),s=startPt();if(r){const e=r.line[r.line.length-1];if(dist(e[0],e[1],s.lat,s.lon)>150)return{id:'end',name:r.endName||'下山口',lat:e[0],lon:e[1],ele:e[2],start:true}}return s};
+function activeRoute(){if(userRoute)return userRoute;const c=course();if(!c)return null;return routes[phase==='go'?c.go:c.back]||null}
+function fillCourse(){if(thReady){renderTH();renderSafe();renderMT()}if(typeof gearReady!=='undefined'&&gearReady)renderGear();const c=COURSES[destId],box=$('course');if(!c||curDest().start){box.style.display='none';return}box.style.display='grid';const cs=course();
+  $('selGo').innerHTML=c.go.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('');$('selBack').innerHTML=c.back.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('');
+  $('selGo').value=cs.go;$('selBack').value=cs.back;$('phGo').setAttribute('aria-pressed',phase==='go');$('phBack').setAttribute('aria-pressed',phase==='back')}
+function setPhase(p,why){phase=p;store.set('phase',p);fillCourse();drawPins();drawRoute();if(demo)demoMove();update();if(why){$('gps').textContent=why}}
+
+$('selGo').onchange=e=>{sel[destId]={...(sel[destId]||{}),go:e.target.value};store.set('sel',sel);drawRoute();famEdited=false;renderTH();renderMT();if(demo)demoMove();update()};
+$('selBack').onchange=e=>{sel[destId]={...(sel[destId]||{}),back:e.target.value};store.set('sel',sel);drawRoute();famEdited=false;renderTH();renderMT();if(demo)demoMove();update()};
+$('phGo').onclick=()=>setPhase('go');$('phBack').onclick=()=>setPhase('back');
+
+// ---- 地図（地理院地図）
+let map=null,meMk=null,accC=null,trackLine=null,pinLayer=null,routeLine=null,measLine=null;
+if(window.L){
+  {const d0=curDest();map=L.map('map',{zoomControl:true}).setView(areaOf()!=='kanmuri'?[d0.lat,d0.lon]:[32.806,130.985],14)}
+  const g=(id,ext,nz,name)=>L.tileLayer(`https://cyberjapandata.gsi.go.jp/xyz/${id}/{z}/{x}/{y}.${ext}`,{maxZoom:18,maxNativeZoom:nz,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'+name});
+  const std=g('std','png',18,'').addTo(map);let tOK=0,tNG=0;std.on('tileload',()=>tOK++);std.on('tileerror',()=>{tNG++;if(tNG>=4&&!tOK&&!tileFail){tileFail=true;$('tMap').textContent='地図（電波が必要）';if(view==='map')setView('top')}});const photo=g('seamlessphoto','jpg',18,'（写真）'),pale=g('pale','png',18,'（淡色）');
+  const shade=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:16,opacity:.35});
+  const slope=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/slopemap/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:15,opacity:.45});
+  L.control.layers({'地図':std,'淡色':pale,'写真':photo},{'陰影（起伏）':shade,'傾斜（急な所）':slope},{position:'topright'}).addTo(map);
+  L.control.scale({imperial:false}).addTo(map);
+  pinLayer=L.layerGroup().addTo(map);
+  trackLine=L.polyline(track.map(p=>[p[0],p[1]]),{color:'#ff4d00',weight:4}).addTo(map);
+  map.on('dragstart',()=>{follow=false;$('follow').classList.remove('on')});
+  map.on('click',e=>measure(e.latlng.lat,e.latlng.lng));
+  $('follow').classList.add('on');
+}else{$('map').innerHTML='<p style="color:#111;padding:16px">地図を読み込めませんでした（電波が弱いか圏外）。「3D」「上から」は使えます。</p>'}
+function drawPins(){
+  if(!map)return;pinLayer.clearLayers();
+  BANS.forEach(B=>L.polygon(B.ring,{color:'#e01b1b',weight:2,fillOpacity:.15,interactive:false}).addTo(pinLayer));
+  WPTS.filter(w=>!all().some(p=>dist(p.lat,p.lon,w.lat,w.lon)<40)).forEach(w=>L.marker([w.lat,w.lon],{icon:L.divIcon({className:'',html:`<span class="pin${w.junction?' j':''}">${esc(w.name)}</span>`,iconSize:[0,0]})}).addTo(pinLayer));
+  all().forEach(p=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<span class="pin${p.id===destId?' d':''}">${esc(p.name.split(/[（ ]/)[0])}</span>`,iconSize:[0,0]})}).addTo(pinLayer));
+}
+// タップした所までの距離
+function measure(lat,lon){
+  $('hint').style.display='none';const m=$('measure');const z=demAt2(lat,lon);let t=`タップした所：${z!=null?'標高約'+Math.round(z)+'m':''}`;
+  const r=activeRoute();
+  if(pos){const s=dist(pos.lat,pos.lon,lat,lon);t+=`<br>今の所から直線 ${fmtD(s)}・${dirName(bearing(pos.lat,pos.lon,lat,lon))}`;
+    if(r){const a=nearestOnLine(r,pos.lat,pos.lon),b=nearestOnLine(r,lat,lon);if(b.d<60){const ud=upDown(r,a.along,b.along),sgn=b.along>=a.along;const L2=Math.abs(b.along-a.along);t+=`<br>道のり ${fmtD(L2)}・約${fmtMin(walkMin(L2,sgn?ud.up:ud.dn,sgn?ud.dn:ud.up,speed()))}`}}}
+  m.innerHTML=t+`<br><button id="here" style="min-height:36px;margin-top:6px;background:#1e88ff;color:#fff;border:0">ここにいる</button> <span style="color:#666;font-size:12px">枠をタップで消える</span>`;m.style.display='block';
+  $('here').onclick=ev=>{ev.stopPropagation();manualAt(lat,lon)};
+  if(map){if(measLine)map.removeLayer(measLine);if(pos)measLine=L.polyline([[pos.lat,pos.lon],[lat,lon]],{color:'#111',weight:2,dashArray:'4 4'}).addTo(map)}
+}
+$('measure').onclick=()=>{$('measure').style.display='none';if(map&&measLine){map.removeLayer(measLine);measLine=null}};
+
+// ---- ルートと地形データの読み込み
+function parseRoute(text,name){
+  text=text.trim();let pts=[];
+  if(text.startsWith('<')){const x=new DOMParser().parseFromString(text,'application/xml');x.querySelectorAll('trkpt,rtept').forEach(n=>{const e=n.querySelector('ele');pts.push([+n.getAttribute('lat'),+n.getAttribute('lon'),e?+e.textContent:null])})}
+  else{const j=JSON.parse(text),fs=j.type==='FeatureCollection'?j.features:[j.type==='Feature'?j:{geometry:j}];
+    fs.forEach(f=>{const g=f.geometry;if(!g)return;const add=cs=>cs.forEach(c=>pts.push([c[1],c[0],c[2]!=null?c[2]:null]));if(g.type==='LineString')add(g.coordinates);if(g.type==='MultiLineString')g.coordinates.forEach(add)})}
+  pts=pts.filter(p=>isFinite(p[0])&&isFinite(p[1]));if(pts.length<2)throw new Error('線が見つかりません');
+  return prep({name,line:pts});
+}
+if(userRoute)prep(userRoute);
+const DEMS={},BANS=[],IMGS={};
+const BASE_KEYS={kanmuri:['main','north','south','tetto','roadwalk'],gogaku:['sensui_taka','taka_naka','taka_hinoo','neko_ooto','kusa_kishima','kusa_eboshi'],kuju:['kj_makinoto','kj_naka','kj_sugamori','kj_amagaike','kj_minami'],tawara:['tw_toge','tw_goo','tw_sw'],kura:['kr_tsumushi','kr_west'],south:['so_ridge','so_takachiho'],daikan:['dk_walk']};
+const LINES={},LOADED={};
+async function fetchArea(area){
+  if(LOADED[area])return true;const [file,img]=AREA_FILES[area]||[];if(!file)return false;const lines=LINES;
+    try{
+      const r=await fetch(file,{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();IMGS[area]=img;
+      j.features.forEach(f=>{const g=f.geometry,pr=f.properties||{};if(!g)return;
+        if(g.type==='LineString')lines[pr.id]={name:pr.name,line:g.coordinates.map(c=>[c[1],c[0],c[2]!=null?c[2]:null]),area};
+        if(g.type==='Point')WPTS.push({id:pr.id,name:pr.name,lat:g.coordinates[1],lon:g.coordinates[0],ele:pr.ele,note:pr.note||'',junction:!!pr.junction,area});
+        if(g.type==='Polygon')BANS.push({name:pr.name,checked:pr.checked||'',ring:g.coordinates[0].map(c=>[c[1],c[0]])})});
+      const dm=j.properties&&j.properties.dem;
+      if(dm){const bin=atob(dm.grid),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);DEMS[area]={...dm,a:new Int16Array(u.buffer)}}
+      LOADED[area]=true;return true;
+    }catch(e){$('routeinfo').textContent='道のデータの一部を読み込めませんでした';return false}
+}
+// 外輪山・五岳のほかの地区：道はすべて地図の線をなぞっただけ（未確認）
+function buildOther(){
+  const L=LINES,rev=(r,name)=>{const x=prep({name,line:r.line.slice().reverse(),ok:false,area:r.area,why:r.why});x.closed=r.closed;return x};
+  const mk=(id,name,line,area)=>{if(routes[id])return;routes[id]=prep({name,line,ok:false,area,why:'unv'});routes[id+'_r']=rev(routes[id],name.split('→').reverse().join('→'))};
+  for(const a of ['kuju','tawara','kura','south','daikan'])for(const k of BASE_KEYS[a]||[])if(L[k]&&!routes[k])mk(k,L[k].name,L[k].line,a);
+  const cut=(line,lat,lon)=>{const r=prep({line});return line.slice(0,nearestOnLine(r,lat,lon).i+1)};
+  if(L.kj_makinoto&&L.kj_naka&&!routes.kj_makinaka){const w=L.kj_naka.line[0];mk('kj_makinaka','牧ノ戸峠→久住分れ→御池→中岳',cut(L.kj_makinoto.line,w[0],w[1]).concat(L.kj_naka.line.slice(1)),'kuju')}
+  if(L.kj_makinoto&&L.kj_sugamori&&!routes.kj_sugakuju){const w=L.kj_sugamori.line[L.kj_sugamori.line.length-1],mr=prep({line:L.kj_makinoto.line}),i=nearestOnLine(mr,w[0],w[1]).i;mk('kj_sugakuju','長者原→すがもり越→久住分れ→久住山',L.kj_sugamori.line.concat(L.kj_makinoto.line.slice(i+1)),'kuju')}
+  if(L.kr_west&&L.kr_tsumushi&&!routes.kr_ts)mk('kr_ts','旭志方面→西の尾根→鞍岳→ツームシ山',L.kr_west.line.slice().reverse().concat(L.kr_tsumushi.line.slice(1)),'kura');
+}
+async function ensureArea(a){if(LOADED[a])return;await fetchArea(a);buildOther()}
+async function loadData(){
+  const lines=LINES;
+  for(const a of new Set(['kanmuri','gogaku',areaOf()]))await fetchArea(a);
+  buildOther();
+  DEM=DEMS.kanmuri||null;
+  ROAD=lines.road?lines.road.line:null;TETTO=lines.tetto?lines.tetto.line:null;
+  const rev=(r,name,endName)=>prep({name,line:r.line.slice().reverse(),ok:r.ok,area:r.area,why:r.why,endName});
+  const mk=(r,name,ok=true,why)=>prep({name,line:r.line,ok,area:r.area,why});
+  if(lines.main){
+    routes.main=mk(lines.main,'地蔵峠→冠ヶ岳（尾根の道）');routes.south=mk(lines.south,'地蔵峠→大矢岳→大矢野岳');routes.north=mk(lines.north,'1073m分岐→俵山');
+    const jn=WPTS.find(w=>w.id==='p1073'),n=nearestOnLine(routes.main,jn.lat,jn.lon);
+    routes.tawara=prep({name:'地蔵峠→1073m分岐→俵山',line:routes.main.line.slice(0,n.i).concat(lines.north.line),ok:true,area:'kanmuri'});
+    routes.main_r=rev(routes.main,'冠ヶ岳→地蔵峠（同じ道）');routes.tawara_r=rev(routes.tawara,'俵山→地蔵峠（同じ道）');routes.south_r=rev(routes.south,'大矢岳方面→地蔵峠（同じ道）');
+    if(lines.tetto){routes.tetto=mk(lines.tetto,'冠ヶ岳→鉄塔コース→大矢岳→地蔵峠',false,'tetto');routes.tetto_r=rev(routes.tetto,'地蔵峠→大矢岳→鉄塔コース→冠ヶ岳')}
+    if(lines.roadwalk){const gx=WPTS.find(w=>w.id==='gr_cross');ROADWALK=lines.roadwalk.line;routes.roadwalk=mk(lines.roadwalk,'車道歩き');
+      const viaRoad=(r,name)=>{const c=nearestOnLine(r,gx.lat,gx.lon);return prep({name,line:r.line.slice(0,c.i).concat(lines.roadwalk.line),ok:true,area:'kanmuri'})};
+      routes.main_road=viaRoad(routes.main_r,'冠ヶ岳→車道を横切る所→車道を歩いて地蔵峠');routes.tawara_road=viaRoad(routes.tawara_r,'俵山→車道を横切る所→車道を歩いて地蔵峠')}
+  }
+  if(lines.sensui_taka){
+    for(const k of BASE_KEYS.gogaku)if(lines[k])routes[k]=mk(lines[k],lines[k].name,false,'aso');
+    if(routes.taka_hinoo)routes.taka_hinoo.endName='日ノ尾峠';
+    if(lines.taka_naka)routes.sensui_naka=prep({name:'仙酔峡→仙酔尾根→高岳→中岳',line:lines.sensui_taka.line.concat(lines.taka_naka.line.slice(1)),ok:false,area:'gogaku',why:'aso'});
+    for(const k of ['taka_hinoo','neko_ooto'])if(routes[k])routes[k].closed=true;
+    for(const k of ['sensui_taka','sensui_naka','neko_ooto','kusa_kishima','kusa_eboshi'])if(routes[k]){routes[k+'_r']=rev(routes[k],routes[k].name.split('→').reverse().join('→'));routes[k+'_r'].closed=routes[k].closed}
+  }
+  fillCourse();drawPins();drawRoute();T.setArea(areaOf());update();
+}
+function demAt2(lat,lon){
+  for(const D of Object.values(DEMS)){const [N,W,S,E]=D.bbox;if(lat>N||lat<S||lon<W||lon>E)continue;
+    const gx=(lon-W)/(E-W)*D.W/D.st,gy=(N-lat)/(N-S)*D.H/D.st;
+    const x0=Math.max(0,Math.min(D.gw-2,Math.floor(gx))),y0=Math.max(0,Math.min(D.gh-2,Math.floor(gy))),fx=gx-x0,fy=gy-y0,v=(x,y)=>D.a[y*D.gw+x]/10;
+    return v(x0,y0)*(1-fx)*(1-fy)+v(x0+1,y0)*fx*(1-fy)+v(x0,y0+1)*(1-fx)*fy+v(x0+1,y0+1)*fx*fy}
+  return null;
+}
+// 立入禁止の範囲：中にいるか、どれだけ近いか
+function inRing(lat,lon,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[0]>lat)!==(b[0]>lat))&&(lon<(b[1]-a[1])*(lat-a[0])/(b[0]-a[0])+a[1]))c=!c}return c}
+function banState(lat,lon){let best=null;for(const B of BANS){const inside=inRing(lat,lon,B.ring);let m=1e12;for(const q of B.ring)m=Math.min(m,dist(lat,lon,q[0],q[1]));if(inside)return{B,inside,m:0};if(!best||m<best.m)best={B,inside,m}}return best}
+function drawRoute(){
+  const r=activeRoute();
+  if(map){if(routeLine)map.removeLayer(routeLine);routeLine=r?L.polyline(r.line.map(p=>[p[0],p[1]]),{color:r.ok===false?'#d98200':'#7a2cff',weight:5,opacity:.8,dashArray:r.ok===false?'2 8':'8 6'}).addTo(map):null}
+  $('routeinfo').textContent=r?`いまの道：${r.name}（${fmtD(r.len)}）`:'ルートはまだありません。距離は直線で出します。';
+  const u=$('unv');u.classList.toggle('closed',!!(r&&r.closed));if(r&&r.closed){u.style.display='block';u.textContent='この道は、熊本県と阿蘇山遭難事故防止対策協議会が「通行不可」としています（地震や大雨による崩落のため。県のページ 2026年9月2日更新）。計画には使わないでください。'}else if(r&&r.ok===false&&r.why==='aso'){u.style.display='block';u.textContent='未確認の道です：地理院地図の線をなぞったもので、今の道の状態は確かめていません。阿蘇山は火山ガスや噴火警戒レベルで通れない日があります。出かける前に阿蘇火山防災会議協議会と気象庁の情報を確かめてください。'}else if(r&&r.ok===false&&r.why==='unv'){u.style.display='block';u.textContent='未確認の道です：地理院地図の線をなぞったもので、今の道の状態や分岐の様子は確かめていません。距離や時間は目安と考え、現地の標識と最新の情報を優先してください。'+(r.area==='kuju'?'九重山は活火山です（噴火警戒レベル1）。':'')}else if(r&&r.ok===false){u.style.display='block';u.textContent='未確認の道です：地理院地図の線をなぞったもので、今の道の状態は確かめていません。記録ではロープの下り・沢渡り・間違えやすい分岐が数か所。初めての時や遅い時間は尾根の道を。'}else{u.style.display='none';u.textContent=''}
+  drawProfile();T.draw();
+}
+$('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{userRoute=parseRoute(await f.text(),f.name);store.set('userRoute',{name:userRoute.name,line:userRoute.line});drawRoute();update();if(map&&routeLine)map.fitBounds(routeLine.getBounds(),{padding:[20,20]});follow=false}
+  catch(err){$('routeinfo').textContent='読み込めませんでした：'+err.message}};
+$('clearroute').onclick=()=>{userRoute=null;store.set('userRoute',null);drawRoute();update()};
+$('clearpts').onclick=()=>{custom=[];store.set('custom',custom);fillDest();drawPins();update()};
+$('cleartrack').onclick=()=>{PASS={day:today(),items:[]};store.set('pass',PASS);track=[];recStart=null;recording=false;store.set('track',track);store.set('recStart',null);store.set('recording',false);trackLine&&trackLine.setLatLngs([]);recUI();update()};
+
+// ---- 3D・上から（端末の中の標高データで描く。圏外でも使える）
+const T=(()=>{
+  const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('view');const img=new Image();
+  let curArea=null,ok=false,G,GW,GH,ST,MX,MY,W,H,N,Wl,S,E,cw=0,ch=0,dpr=1,VE=1.5,busy=false,idleT=0,raf=0;
+  const v3={az:-45*Math.PI/180,tilt:42*Math.PI/180,s:1,tx:0,ty:0},vt={s:1,tx:0,ty:0};
+  const toPx=(la,lo)=>[(lo-Wl)/(E-Wl)*W,(N-la)/(N-S)*H];
+  function hAt(px,py){let x=px/ST,y=py/ST;x=Math.max(0,Math.min(GW-1.001,x));y=Math.max(0,Math.min(GH-1.001,y));const j=x|0,i=y|0,fx=x-j,fy=y-i;return G[i*GW+j]*(1-fx)*(1-fy)+G[i*GW+j+1]*fx*(1-fy)+G[(i+1)*GW+j]*(1-fx)*fy+G[(i+1)*GW+j+1]*fx*fy}
+  const stops=[[300,[206,220,178]],[600,[190,208,160]],[800,[214,214,166]],[950,[222,206,160]],[1050,[210,186,146]],[1150,[196,168,136]],[1250,[232,226,218]]];
+  function tint(z){if(z<=stops[0][0])return stops[0][1];for(let k=1;k<stops.length;k++){if(z<stops[k][0]){const a=stops[k-1],b=stops[k],t=(z-a[0])/(b[0]-a[0]);return[0,1,2].map(c=>a[1][c]*(1-t)+b[1][c]*t)}}return stops[stops.length-1][1]}
+  const Lt=(()=>{const az=315*Math.PI/180,al=40*Math.PI/180;return[Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al)]})();
+  let cache={};
+  function colors(k){const key=k+'_'+VE;if(cache[key])return cache[key];const ni=Math.floor((GH-1)/k),nj=Math.floor((GW-1)/k),out=new Array(ni*nj),dx=ST*MX*k,dy=ST*MY*k;
+    for(let a=0;a<ni;a++)for(let b=0;b<nj;b++){const i=a*k,j=b*k,h00=G[i*GW+j],h01=G[i*GW+j+k],h10=G[(i+k)*GW+j],h11=G[(i+k)*GW+j+k];
+      const gx=((h01+h11)-(h00+h10))/2/dx*VE,gy=((h00+h01)-(h10+h11))/2/dy*VE,nl=Math.hypot(gx,gy,1);let s=(-gx/nl)*Lt[0]+(-gy/nl)*Lt[1]+(1/nl)*Lt[2];s=0.42+0.78*Math.max(0,s);
+      const c=tint((h00+h01+h10+h11)/4);out[a*nj+b]=`rgb(${Math.min(255,c[0]*s|0)},${Math.min(255,c[1]*s|0)},${Math.min(255,c[2]*s|0)})`}
+    return cache[key]={c:out,ni,nj}}
+  function proj(px,py,z){const X=(px-v3.tx)*MX,Y=-(py-v3.ty)*MY,ca=Math.cos(v3.az),sa=Math.sin(v3.az),rx=X*ca-Y*sa,ry=X*sa+Y*ca,st=Math.sin(v3.tilt),ct=Math.cos(v3.tilt);return[cw/2+rx*v3.s,ch*0.55-(ry*st+(z-1000)*VE*ct)*v3.s]}
+  const tp=p=>[cw/2+(p[0]-vt.tx)*vt.s,ch/2+(p[1]-vt.ty)*vt.s];
+  function lines(){const L=[];if(ROAD)L.push([ROAD.map(q=>toPx(q[0],q[1])),'#fafafa',3]);const ar=activeRoute();
+    (BASE_KEYS[curArea]||[]).forEach(k=>{const r=routes[k];if(r)L.push([r.line.map(q=>toPx(q[0],q[1])),k==='roadwalk'?'#9aa0a6':r.closed?'#8a8a8a':r.ok===false?'#d98200':'#b8461f',r.ok===false?2.5:3])});
+    BANS.forEach(B=>L.push([B.ring.map(q=>toPx(q[0],q[1])),'#e01b1b',3]));
+    if(ar)L.push([ar.line.map(q=>toPx(q[0],q[1])),ar.ok===false?'#ffb000':'#ff4d1a',5]);
+    if(track.length>1)L.push([track.map(q=>toPx(q[0],q[1])),'#1e88ff',4]);return L}
+  function marks(f){
+    ctx.font='700 13px system-ui,sans-serif';ctx.textBaseline='middle';
+    const d=targetPt(),pts=WPTS.filter(w=>(w.area||'kanmuri')===curArea&&(w.id!=='parking'||view==='top')).map(w=>{const isD=dist(w.lat,w.lon,d.lat,d.lon)<40;return{n:(w.name.includes('三角点')?'三角点':w.name)+(w.ele&&!w.junction?' '+Math.round(w.ele)+'m':''),px:toPx(w.lat,w.lon),c:isD?'#ff4d1a':w.junction?'#e6a700':'#7a3a1c',big:isD,pri:isD?3:w.ele&&!w.junction?2:w.junction?1:0}});
+    if(!WPTS.some(w=>dist(w.lat,w.lon,d.lat,d.lon)<40))pts.push({n:d.name.split(/[（ ]/)[0],px:toPx(d.lat,d.lon),c:'#ff4d1a',big:1,pri:3});
+    custom.forEach(p=>pts.push({n:p.name.split('（')[0],px:toPx(p.lat,p.lon),c:'#8a5cf6',pri:1}));
+    const boxes=[],hit=(x,y,w,hh)=>boxes.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+hh>b[1]);
+    if(pos){const q=f(toPx(pos.lat,pos.lon)),lw=ctx.measureText(demo?'今ここ（手で合わせた）':'今ここ').width+10;boxes.push([q[0]-12,q[1]-12,24,24],[q[0]-lw/2,q[1]+13,lw,19])}
+    pts.sort((a,b)=>(b.pri||0)-(a.pri||0));
+    for(const p of pts){const q=f(p.px);if(q[0]<-20||q[1]<-20||q[0]>cw+20||q[1]>ch+20)continue;ctx.beginPath();ctx.arc(q[0],q[1],p.big?7:4.5,0,7);ctx.fillStyle=p.c;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+      if(!p.n)continue;const w=ctx.measureText(p.n).width+10;
+      const cand=[[q[0]+8,q[1]-24],[q[0]-w-8,q[1]-24],[q[0]+8,q[1]+4],[q[0]-w-8,q[1]+4],[q[0]-w/2,q[1]-32]];
+      let c=cand.find(([x,y])=>!hit(x,y,w,20)&&x>2&&x+w<cw-(view==='3d'?96:52)&&y>2);if(!c){if((p.pri||0)<3)continue;c=[Math.max(2,Math.min(cw-w-(view==='3d'?98:54),q[0]+8)),Math.max(2,q[1]-24)]}boxes.push([c[0],c[1],w,20]);
+      ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect?ctx.roundRect(c[0],c[1],w,20,6):ctx.rect(c[0],c[1],w,20);ctx.fill();ctx.fillStyle='#18231b';ctx.fillText(p.n,c[0]+5,c[1]+10)}
+    if(cursor){const q=f(toPx(cursor[0],cursor[1]));ctx.beginPath();ctx.arc(q[0],q[1],8,0,7);ctx.fillStyle='#ffd400';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.stroke()}
+    if(pos){const q=f(toPx(pos.lat,pos.lon));ctx.beginPath();ctx.arc(q[0],q[1],10,0,7);ctx.fillStyle='#1e88ff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      ctx.fillStyle='#1e88ff';ctx.font='800 13px system-ui';const t=demo?'今ここ（手で合わせた）':'今ここ',w=ctx.measureText(t).width+10;ctx.fillStyle='#fff';ctx.fillRect(q[0]-w/2,q[1]+13,w,19);ctx.fillStyle='#0b4ea8';ctx.textAlign='center';ctx.fillText(t,q[0],q[1]+23);ctx.textAlign='start'}
+  }
+  function draw3(){const k=busy?2:1,cc=colors(k),ni=cc.ni,nj=cc.nj;ctx.fillStyle='#cfdbe6';ctx.fillRect(0,0,cw,ch);
+    const vi=ni+1,vj=nj+1,SX=new Float32Array(vi*vj),SY=new Float32Array(vi*vj);
+    for(let a=0;a<vi;a++)for(let b=0;b<vj;b++){const i=Math.min(a*k,GH-1),j=Math.min(b*k,GW-1),q=proj(j*ST,i*ST,G[i*GW+j]);SX[a*vj+b]=q[0];SY[a*vj+b]=q[1]}
+    const bk=new Map();
+    for(const [pts,style,w] of lines())for(let t=1;t<pts.length;t++){const m=[(pts[t][0]+pts[t-1][0])/2,(pts[t][1]+pts[t-1][1])/2],a=Math.min(ni-1,Math.max(0,Math.floor(m[1]/ST/k))),b=Math.min(nj-1,Math.max(0,Math.floor(m[0]/ST/k))),key=a*nj+b;if(!bk.has(key))bk.set(key,[]);bk.get(key).push([pts[t-1],pts[t],style,w])}
+    const ca=Math.cos(v3.az),sa=Math.sin(v3.az),ia=ca>0?[0,ni,1]:[ni-1,-1,-1],jb=sa>0?[nj-1,-1,-1]:[0,nj,1];ctx.lineJoin='round';ctx.lineCap='round';
+    for(let a=ia[0];a!==ia[1];a+=ia[2])for(let b=jb[0];b!==jb[1];b+=jb[2]){const i0=a*vj+b,i1=i0+1,i2=i0+vj+1,i3=i0+vj;
+      ctx.beginPath();ctx.moveTo(SX[i0],SY[i0]);ctx.lineTo(SX[i1],SY[i1]);ctx.lineTo(SX[i2],SY[i2]);ctx.lineTo(SX[i3],SY[i3]);ctx.closePath();const c=cc.c[a*nj+b];ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=k===1?0.8:1.2;ctx.stroke();
+      const L2=bk.get(a*nj+b);if(L2)for(const s of L2){const p0=proj(s[0][0],s[0][1],hAt(s[0][0],s[0][1])+6),p1=proj(s[1][0],s[1][1],hAt(s[1][0],s[1][1])+6);ctx.strokeStyle=s[2];ctx.lineWidth=s[3];ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke()}}
+    marks(p=>proj(p[0],p[1],hAt(p[0],p[1])+6));
+  }
+  function drawTop(){ctx.fillStyle='#cfd8c5';ctx.fillRect(0,0,cw,ch);
+    if(img.complete&&img.naturalWidth){const o=tp([0,0]);ctx.drawImage(img,o[0],o[1],W*vt.s,H*vt.s)}
+    ctx.lineJoin='round';ctx.lineCap='round';
+    for(const [pts,c,w] of lines()){ctx.strokeStyle='#fff';ctx.lineWidth=w+2;ctx.beginPath();pts.forEach((p,i)=>{const q=tp(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+    marks(tp);
+    const m=Math.pow(10,Math.floor(Math.log10(150/(vt.s/MX))));let len=m;[1,2,5].forEach(f=>{if(f*m*vt.s/MX<=150)len=f*m});const px=len*vt.s/MX,chEl=$('chip'),bx=8,by=ch-36-(chEl.style.display==='block'?chEl.offsetHeight+8:0);
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(bx,by,px+16,26);ctx.fillStyle='#000';ctx.fillRect(bx+8,by+18,px,3);ctx.font='700 12px system-ui';ctx.textBaseline='alphabetic';ctx.fillText(len>=1000?len/1000+'km':len+'m',bx+8,by+14);
+  }
+  function draw(){if(!ok||view==='map'||!cw)return;ctx.setTransform(dpr,0,0,dpr,0,0);view==='3d'?draw3():drawTop()}
+  const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+  const settle=()=>{busy=true;clearTimeout(idleT);idleT=setTimeout(()=>{busy=false;req()},180)};
+  function resize(){dpr=Math.min(2,devicePixelRatio||1);const r=wrap.getBoundingClientRect();cw=r.width;ch=r.height;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);req()}
+  function center(){const inA=p=>p&&p.lat<=N&&p.lat>=S&&p.lon>=Wl&&p.lon<=E,ar=activeRoute(),m=ar&&ar.line[Math.floor(ar.line.length/2)];const c=inA(pos)?toPx(pos.lat,pos.lon):m?toPx(m[0],m[1]):[W/2,H/2];v3.tx=vt.tx=c[0];v3.ty=vt.ty=c[1];const hx=cw/2/vt.s,hy=ch/2/vt.s;if(W>2*hx)vt.tx=Math.max(hx,Math.min(W-hx,vt.tx));if(H>2*hy)vt.ty=Math.max(hy,Math.min(H-hy,vt.ty))}
+  // 見下ろす角度は約30°〜80°の間だけにし、地面の下や真横からは見えないようにする
+  const TILT_MIN=0.52,TILT_MAX=1.40;let S0=1;const clampS=s=>Math.max(S0*0.6,Math.min(S0*6,s));
+  function clamp3(){v3.tx=Math.max(0,Math.min(W,v3.tx));v3.ty=Math.max(0,Math.min(H,v3.ty))}
+  function fit(){const r=wrap.getBoundingClientRect();v3.s=S0=Math.min(r.width,r.height)/({gogaku:5000,kuju:4500,tawara:3500,kura:3500,south:7000,daikan:7000}[curArea]||3000);vt.s=Math.min(r.width/W,r.height/H)*1.6;center()}
+  // 指の操作
+  const ptr=new Map();let last=null;
+  const snap=()=>{const a=[...ptr.values()];if(a.length===1)return{n:1,x:a[0][0],y:a[0][1]};if(a.length>=2)return{n:2,x:(a[0][0]+a[1][0])/2,y:(a[0][1]+a[1][1])/2,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};return null};
+  function pan3(dx,dy){const ca=Math.cos(v3.az),sa=Math.sin(v3.az),st=Math.max(0.3,Math.sin(v3.tilt)),rx=-dx/v3.s,ry=dy/v3.s/st;v3.tx+=(rx*ca+ry*sa)/MX;v3.ty-=(-rx*sa+ry*ca)/MY}
+  function zoomTop(f,sx,sy){const r=wrap.getBoundingClientRect(),ox=sx-r.left-cw/2,oy=sy-r.top-ch/2,wx=vt.tx+ox/vt.s,wy=vt.ty+oy/vt.s;vt.s=Math.max(0.3,Math.min(12,vt.s*f));vt.tx=wx-ox/vt.s;vt.ty=wy-oy/vt.s}
+  let downAt=null;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);last=snap();downAt=[e.clientX,e.clientY,Date.now()];follow=false;$('follow').classList.remove('on')});
+  cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);const s=snap();if(!s||!last||s.n!==last.n){last=s;return}
+    const dx=s.x-last.x,dy=s.y-last.y;
+    if(view==='3d'){if(s.n===1){v3.az-=dx*0.008;v3.tilt=Math.max(TILT_MIN,Math.min(TILT_MAX,v3.tilt+dy*0.006))}else{v3.s=clampS(v3.s*s.d/last.d);pan3(dx,dy)}clamp3()}
+    else{if(s.n===1){vt.tx-=dx/vt.s;vt.ty-=dy/vt.s}else{zoomTop(s.d/last.d,s.x,s.y);vt.tx-=dx/vt.s;vt.ty-=dy/vt.s}}
+    last=s;settle();req()});
+  const up=e=>{ptr.delete(e.pointerId);last=snap();
+    if(view==='top'&&downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<8&&Date.now()-downAt[2]<400){const r=wrap.getBoundingClientRect(),px=vt.tx+(e.clientX-r.left-cw/2)/vt.s,py=vt.ty+(e.clientY-r.top-ch/2)/vt.s;measure(N-py/H*(N-S),Wl+px/W*(E-Wl))}downAt=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*0.0015);if(view==='3d'){v3.s=clampS(v3.s*f);clamp3()}else zoomTop(f,e.clientX,e.clientY);settle();req()},{passive:false});
+  new ResizeObserver(resize).observe(wrap);
+  return{
+    init(){},
+    setArea(a){const D=DEMS[a];if(!D||a===curArea)return;curArea=a;$('hint').textContent=view==='3d'?'1本指で回す・2本指で拡大と移動':view==='top'?'指で動かす・2本指で拡大・タップで距離':$('hint').textContent;G=new Float32Array(D.gw*D.gh);for(let i=0;i<G.length;i++)G[i]=D.a[i]/10;GW=D.gw;GH=D.gh;ST=D.st;MX=D.mx;MY=D.my;W=D.W;H=D.H;[N,Wl,S,E]=D.bbox;cache={};ok=true;img.onload=req;img.src=IMGS[a];resize();fit();req()},
+    draw:req,center(){if(ok){center();req()}},
+    ve(){VE=VE===1?1.5:VE===1.5?2.5:1;$('ve').textContent='高さ×'+VE;req()},
+    north(){v3.az=0;v3.tilt=Math.max(v3.tilt,0.8);req()},
+    get ok(){return ok}
+  };
+})();
+let hintT=0;function showHint(){const e=$('hint');e.style.display='block';clearTimeout(hintT);hintT=setTimeout(()=>{e.style.display='none';T.draw()},5000)}
+function setView(v){view=v;['tMap','t3d','tTop'].forEach(id=>$(id).setAttribute('aria-pressed',(id==='tMap'&&v==='map')||(id==='t3d'&&v==='3d')||(id==='tTop'&&v==='top')));
+  $('map').style.display=v==='map'?'block':'none';$('cv').style.display=v==='map'?'none':'block';$('ve').hidden=v!=='3d';$('north').hidden=v!=='3d';
+  $('hint').textContent=v==='map'?'地図をタップすると、そこまでの距離が出ます':v==='3d'?'1本指で回す・2本指で拡大と移動':'指で動かす・2本指で拡大・タップで距離';
+  showHint();
+  if(v==='map'&&map)setTimeout(()=>map.invalidateSize(),0);else{if(!T.ok)$('hint').textContent='地形データを読み込み中…';T.center()}}
+$('tMap').onclick=()=>setView('map');$('t3d').onclick=()=>setView('3d');$('tTop').onclick=()=>setView('top');
+$('ve').onclick=()=>T.ve();$('north').onclick=()=>T.north();
+
+// ---- 断面図（なぞると距離・標高・時間）
+function drawProfile(){
+  const r=activeRoute(),sv=$('prof');
+  if(!r||r.line.filter(p=>p[2]!=null).length<2){$('profbox').style.display='none';return}
+  $('profbox').style.display='block';
+  const w=sv.clientWidth||340,h=190,pl=40,pr=10,pt=40,pb=24,zs=r.line.map(p=>p[2]).filter(v=>v!=null);
+  const zmin=Math.floor((Math.min(...zs)-20)/50)*50,zmax=Math.ceil((Math.max(...zs)+15)/50)*50,dl=r.len;
+  const X=d=>pl+d/dl*(w-pl-pr),Y=z=>pt+(zmax-z)/(zmax-zmin)*(h-pt-pb);
+  let g='';for(let z=zmin;z<=zmax;z+=50)g+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" opacity=".15"/><text x="${pl-4}" y="${Y(z)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${z}</text>`;
+  const step=dl>5000?1000:500;for(let d=0;d<=dl;d+=step)g+=`<text x="${X(d)}" y="${h-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${(d/1000).toFixed(d%1000?1:0)}km</text>`;
+  const path=r.line.map((p,i)=>p[2]==null?'':`${i?'L':'M'}${X(r.cum[i]).toFixed(1)},${Y(p[2]).toFixed(1)}`).join('');
+  let mk='';const used=[];WPTS.map(wp=>({wp,n:nearestOnLine(r,wp.lat,wp.lon)})).filter(o=>o.n.d<=40&&o.wp.id!=='parking').sort((a,b)=>a.n.along-b.n.along).forEach(({wp,n})=>{const z=pointAt(r,n.along)[2];if(z==null)return;const x=X(n.along),y=Y(z);
+    const tw=wp.name.length*11+4,anc=x<pl+40?'start':x>w-50?'end':'middle',x0=anc==='start'?x:anc==='end'?x-tw:x-tw/2;let ty=Math.max(12,y-8);
+    for(let k=0;k<4&&used.some(u=>x0<u[0]+u[2]&&x0+tw>u[0]&&Math.abs(ty-u[1])<13);k++)ty=Math.max(12,ty-14);
+    used.push([x0,ty,tw]);
+    mk+=`<line x1="${x}" x2="${x}" y1="${ty+2}" y2="${y-4}" stroke="currentColor" opacity=".25"/><circle cx="${x}" cy="${y}" r="4" fill="${wp.junction?'#ffcc4d':'#ff7a3d'}" stroke="#fff" stroke-width="1.5"/><text x="${Math.min(w-pr-2,Math.max(pl+2,x))}" y="${ty}" font-size="11" font-weight="700" text-anchor="${anc}" fill="currentColor">${esc(wp.name)}</text>`});
+  let me='';if(pos){const n=nearestOnLine(r,pos.lat,pos.lon);if(n.d<300){const z=pointAt(r,n.along)[2];me=`<line x1="${X(n.along)}" x2="${X(n.along)}" y1="${pt}" y2="${h-pb}" stroke="#1e88ff" stroke-width="1.5" opacity=".6"/><circle cx="${X(n.along)}" cy="${Y(z)}" r="7" fill="#1e88ff" stroke="#fff" stroke-width="2.5"/>`}}
+  sv.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  let steep='';for(let s=0;s+50<=dl;s+=25){const z0=pointAt(r,s)[2],z1=pointAt(r,s+50)[2];if(z0==null||z1==null)continue;const gr=Math.abs(z1-z0)/50;if(gr>=0.2)steep+=`<rect x="${X(s)}" y="${h-pb-5}" width="${Math.max(1.5,X(s+50)-X(s))}" height="5" fill="#ff3b3b"/>`}
+  sv.innerHTML=g+`<path d="${path}L${X(dl)},${h-pb}L${pl},${h-pb}Z" fill="#ff7a3d" opacity=".18"/><path d="${path}" fill="none" stroke="#ff7a3d" stroke-width="2.5"/>`+steep+mk+me+`<line id="cl" y1="${pt}" y2="${h-pb}" stroke="#ffd400" stroke-width="2" opacity="0"/>`;
+  sv._m={X,dl,pl,pr,w,r};
+}
+function pick(e){const sv=$('prof'),m=sv._m;if(!m)return;const b=sv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*m.w,d=Math.max(0,Math.min(m.dl,(x-m.pl)/(m.w-m.pl-m.pr)*m.dl)),p=pointAt(m.r,d);
+  cursor=p;const cl=$('cl');cl.setAttribute('x1',m.X(d));cl.setAttribute('x2',m.X(d));cl.setAttribute('opacity','.9');
+  const z0=pointAt(m.r,Math.max(0,d-25))[2],z1=pointAt(m.r,Math.min(m.dl,d+25))[2],gr=z0!=null&&z1!=null?Math.round((z1-z0)/Math.min(50,m.dl)*100):null;
+  let t=`ルートの始めから ${fmtD(d)}・標高 ${p[2]!=null?Math.round(p[2])+'m':'--'}${gr!=null?`・傾き${gr>0?'上り':'下り'}${Math.abs(gr)}%`:''}`;
+  if(pos){const n=nearestOnLine(m.r,pos.lat,pos.lon);if(n.d<300){const L2=Math.abs(d-n.along),ud=upDown(m.r,n.along,d),fw=d>=n.along;t+=`<br>今の所から道のり ${fmtD(L2)}・${fw?'登り':'下り'}${Math.round(fw?ud.up:ud.dn)}m・約${fmtMin(walkMin(L2,fw?ud.up:ud.dn,fw?ud.dn:ud.up,speed()))}`}}
+  $('read').innerHTML=t+'（3Dと上からの図に黄色の丸）';T.draw()}
+$('prof').addEventListener('pointerdown',e=>{$('prof').setPointerCapture(e.pointerId);pick(e)});
+$('prof').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')pick(e)});
+new ResizeObserver(()=>drawProfile()).observe($('profbox'));
+
+// ---- この先の地点（区間表）
+function drawLegs(){
+  const r=activeRoute(),box=$('legs');
+  if(!r||!pos){box.innerHTML='<div class="leg"><span class="note" style="margin:0">位置とルートがそろうと、次の分岐や山頂までの道のりと時間が出ます。</span></div>';return}
+  const me=nearestOnLine(r,pos.lat,pos.lon),d=targetPt(),dn=nearestOnLine(r,d.lat,d.lon),dir=dn.along>=me.along?1:-1,kmh=speed();
+  const list=WPTS.map(w=>({w,n:nearestOnLine(r,w.lat,w.lon)})).filter(o=>o.n.d<40);
+  if(!list.some(o=>Math.abs(o.n.along-dn.along)<30))list.push({w:{name:d.name.split(/[（ ]/)[0],note:'目的地'},n:dn});
+  list.sort((a,b)=>dir*(a.n.along-b.n.along));
+  let html='',now=Date.now(),first=true;const passed=[];
+  for(const o of list){
+    const ahead=dir*(o.n.along-me.along);if(dir*(o.n.along-dn.along)>30)continue;
+    if(ahead<-30){passed.push(o.w.name);continue}
+    const L2=Math.max(0,ahead),ud=upDown(r,me.along,o.n.along),u=dir>0?ud.up:ud.dn,dw=dir>0?ud.dn:ud.up,mins=walkMin(L2,u,dw,kmh);
+    html+=`<div class="leg${first?' next':''}"><b>${esc(o.w.name)}</b><span class="n">${fmtD(L2)}</span><span class="n">${hm(new Date(now+mins*6e4))}ごろ</span><small>約${fmtMin(mins)}・登り${Math.round(u)}m 下り${Math.round(dw)}m${o.w.note&&o.w.note!=='目的地'&&o.w.junction?'・'+esc(o.w.note):''}</small></div>`;first=false;
+  }
+  box.innerHTML=(passed.length?`<div class="leg done"><small style="grid-column:1/-1">通過：${passed.map(esc).join('・')}</small></div>`:'')+(html||'<div class="leg"><span class="note" style="margin:0">着いています</span></div>');
+}
+
+// ---- 計画表（出発時刻から）
+let plan=store.get('plan',{start:'11:30',rest:20,round:true});
+$('pStart').value=plan.start;$('pRest').value=plan.rest;$('pRound').checked=plan.round;
+$('pPace').value=String(paceF);$('pRestH').value=String(restH);
+$('pPace').onchange=e=>{paceF=+e.target.value;store.set('paceF',paceF);update()};$('pRestH').onchange=e=>{restH=+e.target.value;store.set('restH',restH);update()};
+['pStart','pRest','pRound'].forEach(id=>$(id).addEventListener('change',()=>{plan={start:$('pStart').value||'11:30',rest:Math.max(0,+$('pRest').value||0),round:$('pRound').checked,set:true};store.set('plan',plan);update()}));
+function planRows(){
+  if(userRoute)return null;const c=course(),d=curDest(),s=startPt();if(!c||d.start)return null;const g=routes[c.go],bk=routes[c.back];if(!g||!bk)return null;
+  const [hh,mm]=(plan.start||'11:30').split(':').map(Number),t0=new Date();t0.setHours(hh,mm,0,0);const kmh=4.5/paceF;
+  const seq=(r,fr,to,leg,cum0,t)=>{const a0=nearestOnLine(r,fr.lat,fr.lon).along,a1=nearestOnLine(r,to.lat,to.lon).along;
+    let pts=WPTS.filter(w=>w.id!=='parking').map(w=>({name:w.name,w,n:nearestOnLine(r,w.lat,w.lon)})).filter(o=>o.n.d<40&&o.n.along>a0+20&&o.n.along<a1-20&&dist(o.w.lat,o.w.lon,to.lat,to.lon)>80&&dist(o.w.lat,o.w.lon,fr.lat,fr.lon)>80).map(o=>({name:o.name,along:o.n.along})).sort((x,y)=>x.along-y.along);
+    pts=pts.concat([{name:to.name.split(/[（ ]/)[0],along:a1}]);const rows=[];let prev=a0;
+    pts.forEach(o=>{const L2=o.along-prev,ud=upDown(r,prev,o.along);t+=walkMin(L2,ud.up,ud.dn,kmh)*6e4;rows.push({name:o.name,t,cum:cum0+(o.along-a0),leg});prev=o.along});return rows};
+  const rows=[{name:s.name.split(/[（ ]/)[0],t:t0.getTime(),cum:0,leg:'行き'}];
+  const goR=seq(g,s,d,'行き',0,t0.getTime());rows.push(...goR);const top=rows[rows.length-1],goLen=top.cum;
+  let end=top.t;
+  if(plan.round){top.dep=top.t+plan.rest*6e4;const be=bk.line[bk.line.length-1],bEnd=dist(be[0],be[1],s.lat,s.lon)>150?{name:bk.endName||'下山口',lat:be[0],lon:be[1]}:s;const bR=seq(bk,d,bEnd,'帰り',goLen,top.dep);rows.push(...bR);end=rows[rows.length-1].t}
+  return{rows,t0:t0.getTime(),end,goLen,g,bk,endFar:plan.round&&dist(bk.line[bk.line.length-1][0],bk.line[bk.line.length-1][1],s.lat,s.lon)>150}
+}
+function drawPlan(){
+  const P=planRows(),box=$('plan');
+  if(!P){box.innerHTML='<p class="note">登山口と目的地がルートの上にあるときに出ます。</p>';$('planNote').textContent='';drawExtra(null);return null}
+  const d=curDest(),ss=sunset(new Date(),d.lat,d.lon).getTime(),lb=leaveBy||d.leaveBy;
+  box.innerHTML='<div id="legs" style="margin:0">'.replace('id="legs"','')+P.rows.map((x,i)=>`<div class="leg${x.leg==='帰り'&&i===P.rows.length-1?' next':''}"${x.t>ss?' style="color:var(--bad)"':''}><b>${x.leg==='帰り'?'↩ ':''}${esc(x.name)}</b><span class="n">${(x.cum/1000).toFixed(1)}km</span><span class="n">${hm(new Date(x.t))}${x.dep?'着':''}</span>${x.dep?`<small>${plan.rest}分休んで ${hm(new Date(x.dep))} に出発</small>`:''}</div>`).join('')+'</div>';
+  const back=P.end,margin=Math.round((ss-back)/6e4);
+  let note=`${plan.round?(P.endFar?P.rows[P.rows.length-1].name+'に下りるのは':'登山口に戻るのは'):'着くのは'}${hm(new Date(back))}ごろ。日の入り ${hm(new Date(ss))} の${margin>=0?margin+'分前':(-margin)+'分後'}です。`;
+  if(lb&&plan.round){const top=P.rows.find(x=>x.dep);if(top){const [h2,m2]=lb.split(':').map(Number),L=new Date();L.setHours(h2,m2,0,0);if(top.dep>L.getTime())note+=` 山頂を出るのが目安の${lb}より遅くなります。`}}
+  if(margin<0)note+=' 日の入りを過ぎてしまいます（赤い行）。帰りの道を短くするか、出発を早めてください。';else if(margin<60)note+=' 日の入りに近いので、出発を早めるか帰りの道を短くしてください。';
+  const c=course();if(c){const gn=(COURSES[destId].go.find(o=>o[0]===c.go)||[])[1],bn=(COURSES[destId].back.find(o=>o[0]===c.back)||[])[1];note=`行き：${gn}／帰り：${plan.round?bn:'なし'}。全部で${(P.rows[P.rows.length-1].cum/1000).toFixed(1)}km。`+note}
+  note+=` 時間は${paceF>1?'ゆっくりめ':paceF<1?'はやめ':'ふつう'}の速さで、目的地の休み${plan.round?plan.rest+'分':''}${restH?'と1時間ごとの休憩'+restH+'分':''}を入れています。`;
+  $('planNote').textContent=note;
+  drawExtra(P);
+  return P;
+}
+// ===== 登山口・駐車場・写真（2026年12月22日に確かめた内容） =====
+const GSI_PHOTO='国土地理院 全国最新写真（シームレス）に印を加えて使用';
+const SRC={
+  yk_senzui:['山と溪谷オンライン 登山口情報（仙酔峡）','https://www.yamakei-online.com/trailhead/detail.php?id=1286'],
+  yk_kusa:['山と溪谷オンライン 登山口情報（草千里駐車場東登山口）','https://www.yamakei-online.com/trailhead/detail.php?id=1430'],
+  yk_ooto:['山と溪谷オンライン 登山口情報（大戸尾根登山口）','https://www.yamakei-online.com/trailhead/detail.php?id=1431'],
+  pref:['熊本県「阿蘇山の登山情報」（2026年9月2日更新）','https://www.pref.kumamoto.jp/site/kenhoku/271310.html'],
+  jma:['気象庁「火山活動の状況（阿蘇山）」','https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/503.html'],
+  jma37:['気象庁 阿蘇山の解説情報 第37号（12月18日）','https://www.data.jma.go.jp/vois/data/report/volinfo/VK20261218160000_503.html'],
+  police:['熊本県警察「登山届の送信」','https://www.pref.kumamoto.jp/site/police/60517.html'],
+  env:['環境省 阿蘇くじゅう国立公園「トレッキングを楽しむ」','https://www.env.go.jp/park/aso/data/mtasovc/explore-mt-aso_02.html'],
+  winter:['熊本県「冬の阿蘇を満喫 周遊プラン」（2026年12月）','https://www.pref.kumamoto.jp/uploaded/attachment/323433.pdf'],
+  yk_maki:['山と溪谷オンライン 登山口情報（牧ノ戸峠）','https://www.yamakei-online.com/trailhead/detail.php?id=1274'],
+  yk_choja:['山と溪谷オンライン 登山口情報（長者原）','https://www.yamakei-online.com/trailhead/detail.php?id=1273'],
+  yk_kura:['山と溪谷オンライン「秋の鞍岳」（2021年10月）','https://www.yamakei-online.com/yama-ya/detail.php?id=1667'],
+  jma_kuju:['気象庁 九重山の火山活動解説資料（2026年11月）','https://www.data.jma.go.jp/vois/data/report/monthly_v-act_doc/fukuoka/26m11/502_26m11.pdf']
+};
+const PH={
+  jizo_air:{src:'photo/jizo_air.jpg',cap:'上から見た地蔵峠。青のPが車を停める所、赤が登山口（どちらもおおよその位置）。',credit:GSI_PHOTO},
+  tetto_air:{src:'photo/tetto_air.jpg',cap:'鉄塔下の駐車スペース。南北に白っぽく見える帯が送電線の下で、鉄塔コースはこれに沿います。',credit:GSI_PHOTO},
+  senzui_air:{src:'photo/senzui_air.jpg',cap:'上から見た仙酔峡。駐車場が上と下に2か所。登山口は旧ロープウェイ駅のあたり。',credit:GSI_PHOTO},
+  kusa_air:{src:'photo/kusa_air.jpg',cap:'上から見た草千里の駐車場。杵島岳へは駐車場の東の端から（位置はおおよそ）。烏帽子岳へは草千里の南側へ回ります。',credit:GSI_PHOTO},
+  kusa_eboshi:{src:'photo/kusa_eboshi.jpg',cap:'冬の草千里と烏帽子岳（2014年2月撮影）。',credit:'写真：そらみみ（Wikimedia Commons、CC BY-SA 3.0）。縮小して使用',link:'https://commons.wikimedia.org/wiki/File:Mount_Eboshidake_and_Kusasenrigahama_in_winter_1.JPG'},
+  nakadake:{src:'photo/nakadake.jpg',cap:'草千里の東の丘から見た中岳（2014年2月撮影）。噴煙が上がっているのが中岳第一火口。',credit:'写真：そらみみ（Wikimedia Commons、CC BY-SA 3.0）。縮小して使用',link:'https://commons.wikimedia.org/wiki/File:Mount_Nakadake_from_East_Hill_of_Kusasenrigahama.JPG'},
+  neko:{src:'photo/neko.jpg',cap:'根子岳（2005年8月撮影）。ぎざぎざの稜線が特徴。',credit:'写真：masamic（Wikimedia Commons、CC BY-SA 3.0）。縮小して使用',link:'https://commons.wikimedia.org/wiki/File:Nekodake.jpg'}
+};
+const TH={
+  jizo:{name:'地蔵峠',park:'道の脇に車を停める所があります。台数は確かめられませんでした。',toilet:'情報が見つかりませんでした。ないつもりで準備を。',road:'グリーンロード南阿蘇沿い。冬は積雪や路面の凍結に注意（熊本県の冬の資料）。',photos:['jizo_air'],src:['winter']},
+  tetto:{name:'鉄塔下の駐車スペース',park:'グリーンロード沿いの小さな空き地（台数は未確認）。',toilet:'情報が見つかりませんでした。',road:'鉄塔コースはここで車道を横切ります。車に注意。',photos:['tetto_air'],src:[]},
+  senzui:{name:'仙酔峡',park:'無料の駐車場。約100台（山と溪谷）〜150台（旅行案内）と資料で差があります。ミヤマキリシマの5〜6月は満車に近くなります。',toilet:'あり（2021年の登山記録で水不足の様子）。',road:'阿蘇神社の近くから仙酔峡道路の終点。ロープウェイは廃止されています。',photos:['senzui_air'],src:['yk_senzui']},
+  kusa:{name:'草千里の駐車場',park:'阿蘇火山博物館の駐車場、約200台・有料。料金は2024年に一部変わり、今の額は確かめられませんでした。',toilet:'確かめられませんでした。山の上の道にはトイレがないので、携帯トイレを（環境省）。',road:'阿蘇山上へ向かう道。草千里ヶ浜は放牧中に立入禁止になることがあります（熊本県）。',photos:['kusa_air','kusa_eboshi'],src:['yk_kusa','env','winter']},
+  makinoto:{name:'牧ノ戸峠',park:'約200台の駐車場（山と溪谷）。料金の記載はありません。',toilet:'あり（環境省）。売店もあります。',road:'やまなみハイウェイ（県道11号）の峠。冬は雪や凍結の日があるので、スタッドレスやチェーンを。',photos:[],src:['yk_maki','env_yamanami']},
+  choja:{name:'長者原',park:'九重登山口駐車場、約490台（山と溪谷）。料金の記載はありません。',toilet:'記載が見つかりませんでした。',road:'やまなみハイウェイ沿い。アプリの出発点はおおよその位置で、山と溪谷の地図の位置とは少し離れています。',photos:[],src:['yk_choja']},
+  kuraw:{name:'鞍岳の西の尾根の下',park:'鞍岳は四季の里旭志から登る記録が多く、施設の厚意で登山者も車を停められると書かれています（山と溪谷、2021年）。この道の下の端と同じ場所かは確かめていません。',toilet:'記載が見つかりませんでした。',road:'女岳の直登には岩場と急な坂、ロープの所があるとされています。',photos:[],src:['yk_kura']},
+  ooto:{name:'大戸尾根の登山口',park:'約10台の駐車スペース（山と溪谷）。',toilet:'記載なし。',road:'大戸尾根ルートは熊本県と遭対協が「通行不可」としています。',photos:[],src:['yk_ooto','pref']}
+};
+const DEST_PH={nakadake:['nakadake'],takadake:['nakadake'],neko:['neko'],eboshi:['kusa_eboshi']};
+const lnk=k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`;
+const fig=k=>{const p=PH[k];return `<figure class="thp"><img src="${p.src}" alt="${esc(p.cap)}" loading="lazy"><figcaption>${esc(p.cap)}<br>${p.link?`<a href="${p.link}" target="_blank" rel="noopener">${esc(p.credit)}</a>`:esc(p.credit)}</figcaption></figure>`};
+let html0='';
+function renderTH(){
+  html0='';const s=startPt(),c=course(),ids=[];const sid=s&&s.id&&TH[s.id]?s.id:(areaOf()==='kanmuri'?'jizo':null);if(sid)ids.push(sid);
+  if(!sid&&s)html0=`<h3 style="font-size:15px;margin:8px 0 2px">${esc(s.name)}</h3><div class="kv"><b>駐車場</b><span>情報を確かめられませんでした。地図の線の端を出発点にしています。</span><b>位置</b><span>${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}　<a href="geo:${s.lat.toFixed(6)},${s.lon.toFixed(6)}">ナビアプリで開く</a></span></div>`;
+  if(c&&[c.go,c.back].some(k=>/tetto/.test(k||'')))ids.push('tetto');
+  let html=html0;
+  for(const id of ids){const t=TH[id];const pt=id==='tetto'?WPTS.find(w=>w.id==='tetto_p'):id==='jizo'?(WPTS.find(w=>w.id==='parking')||s):s;
+    html+=`<h3 style="font-size:15px;margin:8px 0 2px">${esc(t.name)}</h3><div class="kv"><b>駐車場</b><span>${esc(t.park)}</span><b>トイレ</b><span>${esc(t.toilet)}</span><b>道</b><span>${esc(t.road)}</span>${pt?`<b>位置</b><span>${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}　<a href="geo:${pt.lat.toFixed(6)},${pt.lon.toFixed(6)}">ナビアプリで開く</a>　<a href="https://maps.gsi.go.jp/#17/${pt.lat.toFixed(6)}/${pt.lon.toFixed(6)}/" target="_blank" rel="noopener">地理院地図</a></span>`:''}</div>`+t.photos.map(fig).join('')}
+  const dp=DEST_PH[destId];if(dp){html+=`<h3 style="font-size:15px;margin:10px 0 2px">山のようす</h3>`+dp.map(fig).join('')}
+  const ss=[...new Set(ids.flatMap(i=>TH[i].src))];
+  html+=`<p class="note">確かめた日：2026年12月22日。${ss.length?'出典：'+ss.map(lnk).join('、')+'。':''}他の人の登山記録の写真は、作った人の許可がないため載せていません。</p>`;
+  $('th').innerHTML=html;
+}
+function renderSafe(){
+  let h='';
+  if(areaOf()==='kuju'){
+    h+=`<div class="kv"><b>火山</b><span>九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の近くは立ち入らないでください（気象庁 2026年11月の資料。12月分は1月12日に出る予定）。</span><b>冬</b><span>標高1700mを超える山です。冬は雪や凍結、強い風の日が多く、アイゼンなど冬の装備が要ることがあります。</span><b>登山届</b><span>出す方法は大分県や登山口の案内で確かめてください。</span></div><p class="note">出典：${lnk('jma_kuju')}</p>`;
+  }else if(areaOf()==='gogaku'){
+    h+=`<div class="kv"><b>火山</b><span>噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmに入れません。レベル3に上がると2kmに広がりますが、アプリの赤い線は1kmのままです。9月1日に3から2へ下がりました。12月18日の気象庁の情報で確認。次の発表は12月25日16時ごろの予定です。</span>
+<b>通れない道</b><span>高岳・中岳：砂千里ルート、日ノ尾尾根ルート、火口東展望所ルート。根子岳：大戸尾根ルート、前原牧場ルート、東峰〜天狗のコル間など。烏帽子岳：湯の谷ルート、垂玉ルート（熊本県 9月2日更新）。</span>
+<b>体調</b><span>火山ガスに注意。ぜんそくや心臓の病気がある人は登らないよう県が呼びかけています。</span>
+<b>トイレ</b><span>山の上の道にはありません。携帯トイレを持っていきます。</span>
+<b>登山届</b><span>阿蘇山は提出が必要です。登山口の記帳箱に入れるか、県警にメールなどで出します。</span>
+<b>問い合わせ</b><span>阿蘇山遭難事故防止対策協議会 0967-22-1114、阿蘇火山防災会議協議会 0967-22-3111</span></div>
+<p class="note">出典：${lnk('jma')}、${lnk('jma37')}、${lnk('pref')}、${lnk('env')}、${lnk('police')}</p>`;
+  }else{
+    h+=`<div class="kv"><b>道路</b><span>冬は積雪や路面の凍結に注意。チェーンやスタッドレスの準備を。</span><b>登山届</b><span>熊本県警にメールなどで出せます。家族にも予定を伝えておきます（計画表の下に送る文があります）。</span><b>電波</b><span>外輪山の上はつながる所が多いですが、谷では弱くなります。地図は電波のある所で保存しておきます。</span></div><p class="note">出典：${lnk('winter')}、${lnk('police')}</p>`;
+  }
+  h+=`<p class="note">緊急のときは110番（警察）か119番（救急）。阿蘇山で助けが要るときは110番と県が案内しています。</p>`;
+  $('safe').innerHTML=h;
+}
+// ===== コース定数（山本正嘉さんの式）と家族に送る文 =====
+let famEdited=false;thReady=true;
+['pWt','pPack'].forEach(id=>{const v=store.get(id,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>{store.set(id,+$(id).value);update()})});
+$('famtext').addEventListener('input',()=>famEdited=true);
+function courseConst(P){
+  const segs=[[P.g,startPt(),curDest()]];if(plan.round)segs.push([P.bk,curDest(),null]);
+  let dist=0,up=0,dn=0,min=0;
+  for(const [r,a,b] of segs){const a0=nearestOnLine(r,a.lat,a.lon).along,a1=b?nearestOnLine(r,b.lat,b.lon).along:r.len,ud=upDown(r,a0,a1),L=Math.abs(a1-a0);dist+=L;up+=ud.up;dn+=ud.dn;min+=L/1000/4.5*60+ud.up/400*60+ud.dn/800*60}
+  const cc=1.8*min/60+0.3*dist/1000+10*up/1000+0.6*dn/1000;return{cc,dist,up,dn,min}
+}
+function drawExtra(P){
+  const el=$('cconst');if(!P){el.textContent='';return}
+  const k=courseConst(P),w=(+$('pWt').value||60)+(+$('pPack').value||0),kcal=Math.round(k.cc*w/10)*10,ml=Math.round(k.cc*w*0.75/50)*50;
+  const g=k.cc<15?'やさしい・初心者向き':k.cc<25?'一般的な登山者向き':k.cc<35?'日帰りなら健脚向き':'日帰りでは無理がある量';
+  el.innerHTML=`<b>コース定数 ${k.cc.toFixed(0)}</b>（${g}）。全部で${(k.dist/1000).toFixed(1)}km、登り${Math.round(k.up)}m・下り${Math.round(k.dn)}m。消費エネルギーの目安 約${kcal}kcal、水分は約${ml}mlを補うと安心です（夏は多めに）。<br><span style="opacity:.75">コース定数＝1.8×時間＋0.3×距離km＋10×登りkm＋0.6×下りkm（鹿屋体育大学 山本正嘉さんの式。<a href="https://www.yamakei-online.com/yama-ya/detail.php?id=363" target="_blank" rel="noopener">山と溪谷オンライン</a>）</span>`;
+  if(!famEdited)$('famtext').value=famText(P);
+}
+function famText(P){
+  const d=curDest(),s=startPt(),c=course(),gn=c&&(COURSES[destId].go.find(o=>o[0]===c.go)||[])[1],bn=c&&(COURSES[destId].back.find(o=>o[0]===c.back)||[])[1];
+  const ss=sunset(new Date(),d.lat,d.lon),end=new Date(P.end),alarm=new Date(P.end+2*3600e3);
+  const g=(la,lo)=>`${la.toFixed(5)},${lo.toFixed(5)}（地理院地図 https://maps.gsi.go.jp/#16/${la.toFixed(5)}/${lo.toFixed(5)}/ ）`;
+  return [`山に行ってきます（やまナビの予定）`,`行き先：${d.name.split('（')[0]}`,`登山口：${s.name}　${g(s.lat,s.lon)}`,`行き：${gn||'--'}${plan.round?'／帰り：'+(bn||'--'):''}`,`出発 ${plan.start||'11:30'}、下山の予定 ${hm(end)}ごろ（日の入り ${hm(ss)}）`,`${hm(alarm)}を過ぎても連絡がなければ、電話をください。つながらなければ110番に相談してください。`].join('\n');
+}
+async function famSend(t,btn,label){try{if(navigator.share)await navigator.share({text:t});else throw 0}catch(e){try{await navigator.clipboard.writeText(t);btn.textContent='コピーしました。メッセージに貼り付けてください'}catch(e2){btn.textContent='文を長押しでコピーしてください'}setTimeout(()=>btn.textContent=label,3000)}}
+$('famcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('famtext').value);$('famcopy').textContent='コピーしました'}catch(e){$('famtext').select();$('famcopy').textContent='文を長押しでコピー'}setTimeout(()=>$('famcopy').textContent='文をコピー',2500)};
+$('famshare').onclick=()=>famSend($('famtext').value,$('famshare'),'メッセージで送る');
+$('famdone').onclick=()=>{const d=curDest();const sm=trackSummary();$('famtext').value=`下山しました。${hm(new Date())}、${startPt().name}に戻りました（${d.name.split('（')[0]}）。`+(sm?`\n${sm}。`:'');famEdited=true};
+// ===== 山ごとの登山口と道の険しさ（2026年12月23日に調べた内容。出典は SRC2） =====
+const SRC2={
+  env_naka:['環境省 阿蘇くじゅう国立公園「中岳コース」','https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/05/'],
+  env_ogi:['環境省「扇ヶ鼻コース」','https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/07/'],
+  env_yamanami:['環境省「やまなみハイウェイコース」','https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/10/'],
+  yk_akagawa:['山と溪谷オンライン 登山口情報（赤川登山口）','https://www.yamakei-online.com/trailhead/detail.php?id=1276'],
+  tabi_tawara:['旅行メディア「俵山峠園地（俵山展望所）」','https://tabi-mag.jp/ku0056/'],
+  tabi_daikan:['旅行メディア「大観峰」','https://tabi-mag.jp/ku0083']
+};
+Object.assign(SRC,SRC2);
+const LV={1:'やさしい',2:'ふつう',3:'気をつける所が多い',9:'通行不可'};
+// 道の技術的な難しさ（体力はコース定数で別に出す）
+const TECH={
+  main:[2,'外輪山の尾根道。YAMAPの登山記録（2025年）では荒れた所が数か所。大きな岩場の記載は見つかっていません。',[]],
+  tetto_r:[3,'YAMAPの登山記録（2025年・2026年）では、ロープの下り、沢渡り、迷いやすい分岐が数か所（未確認の道）。',[]],tetto:[3,'YAMAPの登山記録（2025年・2026年）では、ロープの下り、沢渡り、迷いやすい分岐が数か所（未確認の道）。',[]],
+  tawara:[2,'外輪山の尾根道。1073m分岐から北へ下って護王峠を通ります。',[]],south:[2,'外輪山の尾根道（大矢岳・大矢野岳）。',[]],
+  sensui_taka:[3,'溶岩の急な尾根。2021年のYAMAPの登山記録では、迂回路が新しく崩れやすい所、ザレた下り、左が崖の所がありました。',[]],
+  sensui_naka:[3,'仙酔尾根の急な登りに加え、高岳から中岳は火山ガスに注意。立入禁止の円のすぐ外を歩きます。',['jma37']],
+  neko_ooto:[9,'熊本県と遭対協が通行不可としています。2026年5月のYAMAPの登山記録では、ずっと急な登りで、上の方にロープと岩場があります。',['pref']],
+  kusa_kishima:[1,'環境省は初級としています（火口跡の縁を一周 約1時間45分）。',['env']],kusa_eboshi:[1,'環境省は初級としています（一周 約1時間55分）。',['env']],
+  kj_makinoto:[2,'環境省のコースタイムは牧ノ戸から久住分れまで約1時間40分。冬は雪や凍結が多い道です。',['env_naka']],
+  kj_makinaka:[2,'環境省「中岳コース」：牧ノ戸から中岳まで2時間50分、往復5時間15分・11km。冬は雪や凍結。',['env_naka']],
+  kj_sugakuju:[2,'すがもり越から北千里浜を通る道（未確認の道）。硫黄山に近いので、噴気や規制の情報を確かめてください。',['jma_kuju']],
+  kj_amagaike:[2,'雨ヶ池越・坊ガツルを通る道（未確認の道）。線の上の距離は環境省の公表より短く出ます。',[]],
+  kr_west_r:[3,'山と溪谷の記事では、女岳の直登に岩場と急な坂、ロープの所があります。この西の尾根の様子は未確認です。',['yk_kura']],
+  kr_ts:[3,'鞍岳までの道に加え、ツームシ山への尾根（未確認の道）。',['yk_kura']]
+};
+const THDB=[{"trailhead_id":"jizo","name":"地蔵峠","aliases":["地蔵峠登山口"],"mountain_ids":["kanmuri","tawara","oya","oyano"],"mountain_names":["冠ヶ岳","俵山","大矢岳","大矢野岳"],"area":"阿蘇","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.799129,"longitude":130.995072,"elevation_m":1088},"parking":{"available":true,"capacity":null,"fee":"不明","notes":"峠の道沿いに車を停める所がある。台数と料金は確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"グリーンロード南阿蘇（村道久木野・西原線）の峠。ICからの時間は未確認。","by_public_transit":"路線バスの情報は見つからなかった。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった（通年通れるかは未確認）。","current_alerts":"2025年8月10日の大雨でグリーンロードが全面通行止めになり、9月1日に解除された（みなみあそinfo）。2026年12月23日、防災情報くまもとの地図ではこの道に規制の表示は見当たらなかった。"},"mobile_signal":"不明","main_routes":[{"route_name":"外輪山の尾根道（縁の分岐・1073m分岐経由）","target_mountain":"冠ヶ岳","difficulty":"中級","estimated_time_min":null},{"route_name":"尾根道→1073m分岐→護王峠","target_mountain":"俵山","difficulty":"中級","estimated_time_min":null},{"route_name":"地蔵峠から南へ尾根道","target_mountain":"大矢岳・大矢野岳","difficulty":"中級","estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"グリーンロード南阿蘇の峠にある登山口。外輪山の尾根を歩いて冠ヶ岳・大矢岳・大矢野岳へ。俵山へも尾根をつないで行ける。車の台数とトイレは確かめられていないので、トイレは済ませてから向かいたい。","sources":[{"title":"阿蘇地域観光推進協議会「冬の阿蘇を満喫 周遊プラン」（2026年12月〜）","url":"https://www.pref.kumamoto.jp/uploaded/attachment/323433.pdf","checked_date":"2026-12-23"},{"title":"みなみあそinfo「グリーンロード・村道俵山-西原線 全面通行止め（解除済み）」（2025年）","url":"https://minamiaso.info/blog/20250808roadclosed/","checked_date":"2026-12-23"},{"title":"防災情報くまもと「通行規制情報」（2026年12月23日に地図で確認）","url":"https://portal.bousai.pref.kumamoto.jp/?p=traffic","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"tetto","name":"鉄塔下の駐車スペース","aliases":["鉄塔コース登山口"],"mountain_ids":["kanmuri","oya","oyano"],"mountain_names":["冠ヶ岳","大矢岳","大矢野岳"],"area":"阿蘇","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.796203,"longitude":130.979872,"elevation_m":1010.1},"parking":{"available":true,"capacity":null,"fee":"不明","notes":"グリーンロード沿いの空き地。台数は確かめられなかった。位置は地図からのおおよそ。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"グリーンロード南阿蘇沿い。地蔵峠から西へ約1.5km（地図上）。","by_public_transit":"路線バスの情報は見つからなかった。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"鉄塔コースはここで車道を横切る。車に注意。2026年6月の登山記録ではロープの下りと沢渡りがある（YAMAP、参考）。"},"mobile_signal":"不明","main_routes":[{"route_name":"鉄塔コース（送電線沿い）","target_mountain":"冠ヶ岳","difficulty":"上級","estimated_time_min":null},{"route_name":"鉄塔コース→大矢岳南の分岐","target_mountain":"大矢岳","difficulty":"上級","estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"送電線の下を通る鉄塔コースの車道側の入口。冠ヶ岳へは森の中の道で、ロープの下りや沢渡りがあるという登山記録がある。公式の案内は見つからず、道は地図の線と登山記録だけで確かめている。","sources":[{"title":"YAMAP 登山記録「冠ヶ岳、ついでに大矢岳・大矢野岳」（2026年6月13日・参考）","url":"https://yamap.com/activities/49073274/article","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"tawaratoge","name":"俵山峠展望所（俵山峠園地）","aliases":["俵山峠","俵山展望所"],"mountain_ids":["tawara"],"mountain_names":["俵山"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇郡南阿蘇村","address":"熊本県阿蘇郡南阿蘇村河陰","location":{"latitude":32.854403,"longitude":130.982537,"elevation_m":716},"parking":{"available":true,"capacity":"30台","fee":"無料","notes":"旅行メディアの記載。台数は取材時のもの。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・益城熊本空港ICから約23km（旅行メディア）。","by_public_transit":"南阿蘇鉄道 長陽駅からタクシーで約15分（旅行メディア）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"2025年8月10日の大雨で村道俵山-西原線が全面通行止めになり、展望所に入れなかった。9月1日に解除（みなみあそinfo）。"},"mobile_signal":"不明","main_routes":[{"route_name":"九州自然歩道 南阿蘇外輪山コース","target_mountain":"俵山","difficulty":"中級","estimated_time_min":90}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"俵山の北東にある展望所。九州自然歩道で山頂まで約1時間30分と案内されている。無料の駐車場は約30台。アプリの「俵山峠の側から」の道は、ここから少し登った所（標高約840m）から始まる。","sources":[{"title":"旅行メディア「俵山峠園地（俵山展望所）」","url":"https://tabi-mag.jp/ku0056/","checked_date":"2026-12-23"},{"title":"みなみあそinfo「グリーンロード・村道俵山-西原線 全面通行止め（解除済み）」（2025年）","url":"https://minamiaso.info/blog/20250808roadclosed/","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"},{"title":"OpenStreetMap（位置の確認）","url":"https://www.openstreetmap.org/","checked_date":"2026-12-23"}]},{"trailhead_id":"moenosato","name":"俵山交流館 萌の里","aliases":["萌の里","揺ヶ池コース"],"mountain_ids":["tawara"],"mountain_names":["俵山"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇郡西原村","address":"熊本県阿蘇郡西原村小森2115-3","location":{"latitude":32.842313,"longitude":130.938642,"elevation_m":286.7},"parking":{"available":true,"capacity":null,"fee":"不明","notes":"施設の駐車場はあるが、登山者が停めてよいかは確かめられなかった。施設に確かめてから使いたい。"},"facilities":{"toilet":"あり（施設内。利用時間9:30〜18:00、不定休）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"県道28号（熊本高森線）沿い。","by_public_transit":"不明","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":null},"mobile_signal":"不明","main_routes":[{"route_name":"揺ヶ池コース（登山記録で使われる道）","target_mountain":"俵山","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"俵山の西のふもとにある交流館。ここから揺ヶ池を通って俵山に登る登山記録がある。山頂まで標高差は約800mと大きい。駐車の可否と道の様子は公式に確かめられていないので、施設に確かめてから使いたい。","sources":[{"title":"熊本県「おでかけ安心トイレ」協力施設（俵山交流館 萌の里）","url":"https://www.pref.kumamoto.jp/uploaded/attachment/46896.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"},{"title":"OpenStreetMap（位置の確認）","url":"https://www.openstreetmap.org/","checked_date":"2026-12-23"}]},{"trailhead_id":"senzui","name":"仙酔峡","aliases":["仙酔峡登山口"],"mountain_ids":["takadake","nakadake"],"mountain_names":["高岳","中岳"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇市","address":null,"location":{"latitude":32.898691,"longitude":131.102423,"elevation_m":904},"parking":{"available":true,"capacity":"約100台","fee":"不明","notes":"登山口から約0.1km（山と溪谷）。ミヤマキリシマの5〜6月は混む。"},"facilities":{"toilet":"あり（登山記録による。今の状態は未確認）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・熊本ICから約44km（山と溪谷）。","by_public_transit":"JR豊肥本線 宮地駅からタクシー（山と溪谷）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。仙酔尾根は県の通行不可の一覧にない。高岳から中岳へは立入禁止の範囲のすぐ外を歩く。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"火山ガスに注意。ぜんそくや心臓の病気がある人は登らないよう県が呼びかけている。登山届が必要（熊本県）。"},"mobile_signal":"不明","main_routes":[{"route_name":"仙酔尾根","target_mountain":"高岳","difficulty":"上級","estimated_time_min":null},{"route_name":"仙酔尾根→高岳→中岳","target_mountain":"中岳","difficulty":"上級","estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"阿蘇五岳の高岳へ最短で登る仙酔尾根の登山口。溶岩の急な尾根で、迂回路に崩れやすい所がある。火口の立入禁止の範囲と火山ガスに気をつけ、登山届を出してから登る。ミヤマキリシマの季節は混む。","sources":[{"title":"山と溪谷オンライン 登山口情報「仙酔峡」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1286","checked_date":"2026-12-23"},{"title":"気象庁「阿蘇山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/503.html","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山登山情報」（2026年6月22日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/178909.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"kusa","name":"草千里駐車場（東登山口）","aliases":["草千里登山口","阿蘇火山博物館駐車場"],"mountain_ids":["kishima","eboshi","ojo"],"mountain_names":["杵島岳","烏帽子岳","往生岳"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇郡南阿蘇村／阿蘇市（境の近く。未確認）","address":null,"location":{"latitude":32.885606,"longitude":131.051917,"elevation_m":1139.4},"parking":{"available":true,"capacity":"約200台","fee":"自動車500円（当日は阿蘇山上と草千里の駐車場を1回ずつ使える）","notes":"料金は阿蘇市の観光資料による。時点の記載がないため、変わっている可能性がある。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・熊本ICから阿蘇山上方面へ（山と溪谷）。","by_public_transit":"JR阿蘇駅から産交バスで約30分、「草千里阿蘇火山博物館前」下車（山と溪谷。今の便は未確認）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。草千里は1kmの範囲の外。","noyaki_and_pasture":"草千里ヶ浜は馬の放牧地で、放牧中は立入禁止になることがある（阿蘇地域観光推進協議会）。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"山の上の道にはトイレがない。携帯トイレを持っていく（環境省）。烏帽子岳の湯の谷ルート・垂玉ルートは県が通行不可としている。"},"mobile_signal":"不明","main_routes":[{"route_name":"杵島岳の火口跡を一周","target_mountain":"杵島岳","difficulty":"初級","estimated_time_min":105},{"route_name":"烏帽子岳の火口跡の縁を一周","target_mountain":"烏帽子岳","difficulty":"初級","estimated_time_min":115}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"阿蘇火山博物館の前の大きな駐車場から、杵島岳と烏帽子岳に登れる。環境省はどちらも初級で、一周2時間弱としている。駐車は有料。山の上にトイレはないので、ここで済ませてから歩き出す。","sources":[{"title":"山と溪谷オンライン 登山口情報「草千里駐車場東登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1430","checked_date":"2026-12-23"},{"title":"阿蘇市の観光資料（阿蘇山上・草千里の駐車場料金）","url":"https://www.city.aso.kumamoto.jp/files/uploads/2024/11/3-4.pdf","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「トレッキングを楽しむ」（阿蘇五岳）","url":"https://www.env.go.jp/park/aso/data/mtasovc/explore-mt-aso_02.html","checked_date":"2026-12-23"},{"title":"阿蘇地域観光推進協議会「冬の阿蘇を満喫 周遊プラン」（2026年12月〜）","url":"https://www.pref.kumamoto.jp/uploaded/attachment/323433.pdf","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"sanjo","name":"阿蘇山上ターミナル（阿蘇山上駐車場）","aliases":["阿蘇山上","山上広場"],"mountain_ids":["nakadake","takadake"],"mountain_names":["中岳","高岳"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇郡南阿蘇村","address":null,"location":{"latitude":32.879988,"longitude":131.074491,"elevation_m":1143.2},"parking":{"available":true,"capacity":null,"fee":"有料道路 自動車1,000円（駐車場の料金は記載なし）","notes":"阿蘇山公園有料道路の通行料金（阿蘇市の観光資料）。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"阿蘇山公園道路の終点。","by_public_transit":"JR阿蘇駅から産交バスで阿蘇山上ターミナルへ約30〜35分（山と溪谷。便数の記載に食い違いあり）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。ターミナルは中岳第一火口から約1.1km（地図から計算）。ここから中岳・高岳へ向かう砂千里ルートと火口東展望所ルートは県が通行不可としている。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"今は、ここから中岳・高岳へ登れる道は見つからなかった。火山ガスに注意。"},"mobile_signal":"不明","main_routes":[],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"阿蘇山上のバスターミナルと駐車場。以前は砂千里を通って中岳・高岳へ登れたが、今はその道を県が通行不可としている。火口の規制が変わったときは、県と気象庁の情報で道が開いたか確かめる。","sources":[{"title":"山と溪谷オンライン 登山口情報「阿蘇山上」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1287","checked_date":"2026-12-23"},{"title":"阿蘇市の観光資料（阿蘇山上・草千里の駐車場料金）","url":"https://www.city.aso.kumamoto.jp/files/uploads/2024/11/3-4.pdf","checked_date":"2026-12-23"},{"title":"気象庁「阿蘇山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/503.html","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"},{"title":"OpenStreetMap（位置の確認）","url":"https://www.openstreetmap.org/","checked_date":"2026-12-23"}]},{"trailhead_id":"ooto","name":"大戸尾根登山口","aliases":[],"mountain_ids":["neko"],"mountain_names":["根子岳"],"area":"高森","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.886903,"longitude":131.166973,"elevation_m":934},"parking":{"available":true,"capacity":"約10台","fee":"不明","notes":"山と溪谷の記載。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"マイカーのみ（山と溪谷）。","by_public_transit":"路線バスの記載なし。タクシーは大阿蘇タクシー（山と溪谷）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"大戸尾根ルートは熊本県と遭対協が通行不可としている（2026年9月2日更新）。"},"mobile_signal":"不明","main_routes":[{"route_name":"大戸尾根（通行不可）","target_mountain":"根子岳 東峰","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"根子岳の東の大戸尾根の登山口。今は熊本県と遭対協が大戸尾根ルートを通行不可としていて、ここからは登れない。根子岳に登るなら、箱石峠や釣井尾根の側の様子を先に確かめたい。","sources":[{"title":"山と溪谷オンライン 登山口情報「大戸尾根登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1431","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"tsurui","name":"釣井尾根登山口","aliases":[],"mountain_ids":["neko"],"mountain_names":["根子岳"],"area":"阿蘇","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.903522,"longitude":131.148823,"elevation_m":796.3},"parking":{"available":true,"capacity":"約2台","fee":"不明","notes":"とても少ない。山と溪谷の記載。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"マイカーかタクシーのみ（山と溪谷）。","by_public_transit":"JR宮地駅からタクシー（山と溪谷）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"県の通行不可の一覧に釣井尾根の名前はない。ただし「通れる」と書いた公式の情報も見つからなかった。根子岳の東峰〜天狗のコル間は通行不可。"},"mobile_signal":"不明","main_routes":[{"route_name":"釣井尾根","target_mountain":"根子岳","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"根子岳の北の釣井尾根の登山口。車は2台ほどしか停められない。県の通行不可の一覧には入っていないが、「通れる」と書いた公式の情報もなく、道の様子は確かめられていない。","sources":[{"title":"山と溪谷オンライン 登山口情報「釣井尾根登山口／箱石峠登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1288","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"hakoishi","name":"箱石峠（箱石尾根登山口）","aliases":[],"mountain_ids":["neko"],"mountain_names":["根子岳"],"area":"阿蘇","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":true,"capacity":"約5台","fee":"不明","notes":"箱石峠の駐車場から登山口まで徒歩約15分（山と溪谷）。位置は確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"マイカーかタクシーのみ（山と溪谷）。","by_public_transit":"JR宮地駅からタクシー（山と溪谷）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"県の通行不可の一覧に箱石尾根の名前はない。ただし「通れる」と書いた公式の情報も見つからなかった。2026年12月23日、防災情報くまもとの地図で、国道265号の高森〜箱石峠の間に工事の表示があった（内容は未確認）。"},"mobile_signal":"不明","main_routes":[{"route_name":"箱石尾根","target_mountain":"根子岳","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"根子岳の北東、箱石峠から箱石尾根を登る登山口。駐車は約5台で、登山口まで歩いて約15分。県の通行不可の一覧には入っていないが、道の様子と峠への道路の工事の内容は確かめられていない。","sources":[{"title":"山と溪谷オンライン 登山口情報「釣井尾根登山口／箱石峠登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1288","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"防災情報くまもと「通行規制情報」（2026年12月23日に地図で確認）","url":"https://portal.bousai.pref.kumamoto.jp/?p=traffic","checked_date":"2026-12-23"}]},{"trailhead_id":"hinoo","name":"日ノ尾峠","aliases":[],"mountain_ids":["takadake","nakadake","neko"],"mountain_names":["高岳","中岳","根子岳"],"area":"高森","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.886185,"longitude":131.131053,"elevation_m":972.9},"parking":{"available":true,"capacity":"約10台","fee":"不明","notes":"山と溪谷の記載。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"マイカーかタクシーのみ。平成24年の豪雨で道路が荒れていると記載（山と溪谷）。","by_public_transit":"南阿蘇鉄道 高森駅からタクシーが近い（山と溪谷）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"阿蘇山は噴火警戒レベル2（火口周辺規制）。中岳第一火口からおおむね1kmは立入禁止（気象庁、12月18日の解説情報で継続）。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"日ノ尾尾根ルート（高岳・中岳側）と日ノ尾尾根〜根子岳西峰は、県が通行不可としている（2026年9月2日更新）。"},"mobile_signal":"不明","main_routes":[{"route_name":"日ノ尾尾根（通行不可）","target_mountain":"高岳","difficulty":null,"estimated_time_min":null},{"route_name":"日ノ尾尾根〜西峰（通行不可）","target_mountain":"根子岳 西峰","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"高岳と根子岳の間にある峠。ここから登る日ノ尾尾根の道は、高岳側も根子岳西峰側も県が通行不可としていて、今は登れない。峠までの道路も、平成24年の豪雨で荒れているとされる。","sources":[{"title":"山と溪谷オンライン 登山口情報「日ノ尾峠」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1432","checked_date":"2026-12-23"},{"title":"熊本県「阿蘇山の登山情報」（2026年9月2日更新）","url":"https://www.pref.kumamoto.jp/site/kenhoku/271310.html","checked_date":"2026-12-23"},{"title":"気象庁「阿蘇山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/503.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"shimizu","name":"清水峠","aliases":[],"mountain_ids":["hase","takachiho"],"mountain_names":["長谷峠","高千穂野"],"area":"高森","prefecture":"熊本県","municipality":null,"address":null,"location":{"latitude":32.790558,"longitude":131.085563,"elevation_m":943.4},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"駐車場の情報は確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":null},"mobile_signal":"不明","main_routes":[{"route_name":"九州自然歩道（外輪山の南の尾根）","target_mountain":"長谷峠","difficulty":null,"estimated_time_min":null},{"route_name":"外輪山の尾根を西へ","target_mountain":"高千穂野","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"南外輪山の峠。九州自然歩道で東の長谷峠へ、西の高千穂野へ尾根が続く。駐車場や道の様子は公式に確かめられていないので、出かける前に高森町や南阿蘇村の案内で確かめたい。","sources":[{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"kyokushi","name":"四季の里旭志（休館中）","aliases":["旭志","鞍岳登山口（旭志）"],"mountain_ids":["kura","tsumushi"],"mountain_names":["鞍岳","ツームシ山"],"area":"阿蘇","prefecture":"熊本県","municipality":"菊池市","address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"施設は休館中。駐車場を使えるかは菊池市の案内に書かれていない。"},"facilities":{"toilet":"あり（遊具横の屋外トイレ。鞍岳の登山者も使える、と菊池市）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"施設全体が休館中（菊池市、2026年7月14日掲載）。","current_alerts":"四季の里旭志は休館している。2021年の山と溪谷の記事にある「施設の厚意で駐車できる」は今は当てはまらない可能性がある。問い合わせは菊池市観光振興課。"},"mobile_signal":"不明","main_routes":[{"route_name":"森林コース・女岳直登の周回","target_mountain":"鞍岳","difficulty":"上級","estimated_time_min":215}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"鞍岳の西のふもとの施設。2021年の記事では女岳の直登に岩場とロープがあり、周回で約3時間35分。今は施設が休館中で、屋外トイレは使えるが駐車の扱いは確かめられていない。","sources":[{"title":"菊池市「四季の里旭志は休館しています」（2026年7月14日）","url":"https://www.city.kikuchi.lg.jp/article/view/1282/2829.html","checked_date":"2026-12-23"},{"title":"山と溪谷オンライン「秋の鞍岳」（2021年10月）","url":"https://www.yamakei-online.com/yama-ya/detail.php?id=1667","checked_date":"2026-12-23"},{"title":"ウォーカープラス「四季の里旭志キャンプ場」","url":"https://www.walkerplus.com/spot/ar1043s07896","checked_date":"2026-12-23"}]},{"trailhead_id":"kuraw","name":"鞍岳 西の尾根の下（旭志方面）","aliases":[],"mountain_ids":["kura","tsumushi"],"mountain_names":["鞍岳","ツームシ山"],"area":"阿蘇","prefecture":"熊本県","municipality":"菊池市（未確認）","address":null,"location":{"latitude":32.951388,"longitude":130.913944,"elevation_m":613},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"アプリの道の下の端。駐車場があるかは確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"不明","current_alerts":"道の様子は地図の線だけで、確かめられていない。"},"mobile_signal":"不明","main_routes":[{"route_name":"西の尾根","target_mountain":"鞍岳","difficulty":null,"estimated_time_min":null},{"route_name":"西の尾根→鞍岳→ツームシ山","target_mountain":"ツームシ山","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"アプリの鞍岳の道の出発点。地図の道の線の端で、駐車場や登り口の目印は確かめられていない。行く前に四季の里旭志側の情報と合わせて、車を停められる所を確かめておきたい。","sources":[{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"kura9","name":"鞍岳 九合目の駐車場（林道）","aliases":[],"mountain_ids":["kura"],"mountain_names":["鞍岳"],"area":"阿蘇","prefecture":"熊本県","municipality":"菊池市（未確認）","address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"「9合目まで車で行ける」と観光サイトにある。場所・台数・林道の状態は確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"林道（状態は未確認）。","by_public_transit":"不明","winter_road_access":"冬の林道の状態は未確認。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"不明","current_alerts":"観光サイトの記載だけで、公式の情報は見つからなかった。"},"mobile_signal":"不明","main_routes":[],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"鞍岳の近くまで車で上がれるという林道の終点。観光サイトに一行あるだけで、場所も林道の状態も確かめられていない。使う前に菊池市に問い合わせ、冬は凍結にも気をつけたい。","sources":[{"title":"ウォーカープラス「四季の里旭志キャンプ場」","url":"https://www.walkerplus.com/spot/ar1043s07896","checked_date":"2026-12-23"}]},{"trailhead_id":"daikan","name":"大観峰の駐車場","aliases":[],"mountain_ids":["daikan"],"mountain_names":["大観峰"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇市","address":"熊本県阿蘇市山田端辺","location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":true,"capacity":"500台","fee":"無料","notes":"展望所まで徒歩約5分（旅行メディア）。駐車場の正確な位置は確かめていない。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・熊本ICから約44km（旅行メディア）。","by_public_transit":"JR阿蘇駅からタクシーで約35分（旅行メディア）。","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":null},"mobile_signal":"不明","main_routes":[{"route_name":"駐車場から展望所","target_mountain":"大観峰","difficulty":"初級","estimated_time_min":5}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"北外輪山の展望所にある大きな無料駐車場。展望所までは歩いて約5分で、阿蘇五岳を見渡せる。アプリの遊歩道は、この駐車場ではなく下（標高約790m）から登る道になっている。","sources":[{"title":"旅行メディア「大観峰」","url":"https://tabi-mag.jp/ku0083","checked_date":"2026-12-23"}]},{"trailhead_id":"daikanp","name":"大観峰 遊歩道の下","aliases":[],"mountain_ids":["daikan"],"mountain_names":["大観峰"],"area":"阿蘇","prefecture":"熊本県","municipality":"阿蘇市","address":null,"location":{"latitude":32.999954,"longitude":131.064835,"elevation_m":793},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"アプリの道の下の端。駐車場があるかは確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"冬は積雪や路面の凍結がある。スタッドレスタイヤか、必要に応じてチェーンを（阿蘇地域観光推進協議会の冬の資料）。"},"regional_rules":{"volcanic_restriction":"中岳火口から遠く、火口周辺規制の範囲外。","noyaki_and_pasture":"阿蘇の草原では春先に野焼きがあり、その日は近づかない。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"不明","current_alerts":"道の様子は地図の線だけで、確かめられていない。"},"mobile_signal":"不明","main_routes":[{"route_name":"遊歩道","target_mountain":"大観峰","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"アプリの大観峰の遊歩道の出発点。地図の道の線の端で、車を停める所や道の様子は確かめられていない。展望所に行くだけなら、上にある大きな無料駐車場から歩いて約5分で着く。","sources":[{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"makinoto","name":"牧ノ戸峠","aliases":["牧ノ戸","牧の戸峠登山口"],"mountain_ids":["kujusan","kujunaka","hossho","ogi","tengu","inahoshi","shiraguchi"],"mountain_names":["久住山","中岳","星生山","扇ヶ鼻","天狗ヶ城","稲星山","白口岳"],"area":"久住","prefecture":"大分県","municipality":"玖珠郡九重町","address":null,"location":{"latitude":33.096212,"longitude":131.208749,"elevation_m":1334.5},"parking":{"available":true,"capacity":"約200台","fee":"不明","notes":"山と溪谷の記載。料金の記載はない。混む日は長者原・瀬の本の「つなぐバス」専用駐車場を使う方法もある（大分県の資料、運行は4〜11月の土日祝など）。"},"facilities":{"toilet":"あり（環境省）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・九重ICから約23km（山と溪谷）。","by_public_transit":"JR久大本線 豊後中村駅から九重町コミュニティバス、別府駅から亀の井バス（山と溪谷）。4〜11月の土日祝などは登山口をつなぐバスがある（大分県の資料）。","winter_road_access":"やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"久住分れの山岳トイレは12月4日から4月上旬ごろまで冬季閉鎖。携帯トイレを持ち帰り（くじゅうファンクラブ）。登山届は警察署・登山口の記帳台とポスト・インターネットで出せる（大分県のしおり）。"},"mobile_signal":"不明","main_routes":[{"route_name":"沓掛山・扇ヶ鼻分岐経由（久住分れまで約100分）","target_mountain":"久住山","difficulty":"中級","estimated_time_min":null},{"route_name":"環境省「中岳コース」（往復5時間15分・11km）","target_mountain":"中岳","difficulty":"中級","estimated_time_min":170}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"くじゅう連山でいちばん登山者が多い峠の登山口。標高約1330mから歩き出せる。駐車場・売店・トイレあり。冬は凍結した道と稜線の強い風に備えた装備が要り、久住分れのトイレは冬季閉鎖。","sources":[{"title":"山と溪谷オンライン 登山口情報「牧ノ戸峠」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1274","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「やまなみハイウェイコース」","url":"https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/10/","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「中岳コース」","url":"https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/05/","checked_date":"2026-12-23"},{"title":"大分県の資料「くじゅうの登山口をつなぐバス」（2025年）","url":"https://www.pref.oita.jp/uploaded/attachment/2242353.pdf","checked_date":"2026-12-23"},{"title":"大分県「火山防災のしおり 九重山」（令和5年3月）","url":"https://www.pref.oita.jp/uploaded/life/100842_4338287_misc.pdf","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"choja","name":"長者原（九重登山口）","aliases":["長者原","九重登山口","タデ原"],"mountain_ids":["kujusan","kujunaka","hokke","mimata","taisen","hiji","hossho"],"mountain_names":["久住山","中岳","法華院温泉","三俣山","大船山","平治岳","星生山"],"area":"久住","prefecture":"大分県","municipality":"玖珠郡九重町","address":null,"location":{"latitude":33.118956,"longitude":131.230432,"elevation_m":1029.6},"parking":{"available":true,"capacity":"約490台","fee":"不明","notes":"位置は長者原ビジターセンター（OpenStreetMapで確認。山と溪谷の地図の点は北へ約1kmずれていた）。九重登山口駐車場は登山口まで約0.3km（山と溪谷）。つなぐバス専用の無料駐車場もある（大分県の資料）。"},"facilities":{"toilet":"あり（園地のトイレ。くじゅうファンクラブの記事で確認）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・九重ICから約18km（山と溪谷）。","by_public_transit":"豊後中村駅から九重町コミュニティバス「九重登山口」、別府駅から亀の井バス、熊本〜大分の九州横断バス（山と溪谷）。","winter_road_access":"やまなみハイウェイ（県道11号）沿い。冬は雪や凍結の日がある。九重山がレベル4になると長者原〜牧ノ戸間が通行止めになる（大分県のしおり）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。すがもり越から北千里浜は硫黄山に近い。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"登山届は警察署・登山口の記帳台とポスト・インターネットで出せる（大分県のしおり）。2026年10月、吉部〜坊ガツル間と長者原への分岐付近でハチの巣が見つかり注意喚起があった（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[{"route_name":"雨ヶ池越→坊ガツル→法華院温泉（約2時間5分）","target_mountain":"法華院温泉","difficulty":"中級","estimated_time_min":125},{"route_name":"すがもり越→北千里浜→久住分れ","target_mountain":"久住山","difficulty":"中級","estimated_time_min":null},{"route_name":"すがもり越→三俣山（環境省は下りに諏蛾守越から長者原75分）","target_mountain":"三俣山","difficulty":"中級","estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"長者原ビジターセンターがある、くじゅうの北の玄関口。駐車場は約490台で、バスも来る。坊ガツル・法華院温泉、三俣山、すがもり越から久住山へと、多くの道がここから始まる。","sources":[{"title":"山と溪谷オンライン 登山口情報「長者原」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1273","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「三俣山コース」","url":"https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/06/","checked_date":"2026-12-23"},{"title":"大分県の資料「くじゅうの登山口をつなぐバス」（2025年）","url":"https://www.pref.oita.jp/uploaded/attachment/2242353.pdf","checked_date":"2026-12-23"},{"title":"大分県「火山防災のしおり 九重山」（令和5年3月）","url":"https://www.pref.oita.jp/uploaded/life/100842_4338287_misc.pdf","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"},{"title":"OpenStreetMap（位置の確認）","url":"https://www.openstreetmap.org/","checked_date":"2026-12-23"}]},{"trailhead_id":"akagawa","name":"赤川登山口","aliases":["赤川温泉"],"mountain_ids":["kujusan","kujunaka","ogi"],"mountain_names":["久住山","中岳","扇ヶ鼻"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":33.065585,"longitude":131.231554,"elevation_m":1028.5},"parking":{"available":true,"capacity":"約40〜200台（資料で差がある）","fee":"不明","notes":"山と溪谷は200台、九州森林管理局は40台としている。"},"facilities":{"toilet":"あり（九州森林管理局）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"国道442号の赤川温泉入口から約2km（九州森林管理局）。九重ICから約34.5km（山と溪谷）。","by_public_transit":"マイカーのみ（山と溪谷）。つなぐバスは赤川登山口の手前に停まる日がある（大分県の資料）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"久住分れの山岳トイレは12月4日から4月上旬ごろまで冬季閉鎖。携帯トイレを持ち帰り（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[{"route_name":"赤川登山道（直登。9合目から岩登り）","target_mountain":"久住山","difficulty":"上級","estimated_time_min":160},{"route_name":"赤川→扇ヶ鼻→久住山","target_mountain":"久住山","difficulty":"中級","estimated_time_min":210},{"route_name":"環境省「扇ヶ鼻コース」","target_mountain":"扇ヶ鼻","difficulty":"中級","estimated_time_min":80}],"nearby_spots":{"hot_spring":"赤川温泉","convenience_or_station":"不明"},"app_description":"くじゅうの南、赤川温泉の前の登山口。久住山への直登は2.8kmと短いが、健脚向きで9合目から岩登りになる。扇ヶ鼻を回る道は距離が長いが、急な岩場はないとされる。トイレあり。","sources":[{"title":"山と溪谷オンライン 登山口情報「赤川登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1276","checked_date":"2026-12-23"},{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「扇ヶ鼻コース」","url":"https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/07/","checked_date":"2026-12-23"},{"title":"大分県の資料「くじゅうの登山口をつなぐバス」（2025年）","url":"https://www.pref.oita.jp/uploaded/attachment/2242353.pdf","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"minami","name":"久住山荘南登山口（南登山口）","aliases":["南登山口","久住登山口"],"mountain_ids":["kujusan"],"mountain_names":["久住山"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":true,"capacity":"40台","fee":"不明","notes":"九州森林管理局の表。位置は確かめられなかった。"},"facilities":{"toilet":"あり（九州森林管理局）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"国道442号沿い（九州森林管理局）。","by_public_transit":"つなぐバスは降車のみ停まる日がある（大分県の資料）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"久住分れの山岳トイレは12月4日から4月上旬ごろまで冬季閉鎖。携帯トイレを持ち帰り（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[{"route_name":"南登山道（5.7km）","target_mountain":"久住山","difficulty":"中級","estimated_time_min":210}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"国道442号沿いの、久住山の南の登山口。南登山道は5.7km・約3時間30分で、距離があり時間がかかるとされる。駐車場は40台、トイレあり。正確な位置はまだ確かめられていない。","sources":[{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"大分県の資料「くじゅうの登山口をつなぐバス」（2025年）","url":"https://www.pref.oita.jp/uploaded/attachment/2242353.pdf","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"}]},{"trailhead_id":"sozu","name":"沢水（本山登山口・沢水展望台）","aliases":["沢水展望台","本山登山口","沢水キャンプ場"],"mountain_ids":["kujusan","kujunaka","inahoshi","taisen"],"mountain_names":["久住山","中岳","稲星山","大船山"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":33.063631,"longitude":131.263531,"elevation_m":947.6},"parking":{"available":true,"capacity":"展望台 約5台／沢水キャンプ場駐車場 30台","fee":"不明","notes":"展望台は山と溪谷、キャンプ場の駐車場は九州森林管理局の記載。"},"facilities":{"toilet":"あり（沢水キャンプ場。九州森林管理局）","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"国道442号の牧の元信号から東へ農免道路で約2km、500m手前の沢水キャンプ場駐車場（九州森林管理局）。","by_public_transit":"マイカーのみ（山と溪谷）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"久住分れの山岳トイレは12月4日から4月上旬ごろまで冬季閉鎖。携帯トイレを持ち帰り（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[{"route_name":"本山登山道（4.2km。出水平で左へ迂回）","target_mountain":"久住山","difficulty":"上級","estimated_time_min":200}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"くじゅうの南東、沢水から本山登山道で久住山へ。九州森林管理局は健脚向きで危険箇所が多く、子どもや高齢者には向かないとしている。出水平では左の迂回路の標識に従う。","sources":[{"title":"山と溪谷オンライン 登山口情報「沢水展望台」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1424","checked_date":"2026-12-23"},{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"kutami","name":"くたみ分かれ（鍋割坂コース）","aliases":["くたみ分れ","鍋割坂"],"mountain_ids":["taisen","kujunaka"],"mountain_names":["大船山","中岳"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"駐車場の情報と位置は確かめられなかった。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"不明","current_alerts":null},"mobile_signal":"不明","main_routes":[{"route_name":"展望台→くたみ分かれ→鍋割坂→鉾立峠（3.7km）＋鉾立峠→大船山","target_mountain":"大船山","difficulty":"中級","estimated_time_min":210},{"route_name":"同上＋鉾立峠→中岳（健脚コース）","target_mountain":"中岳","difficulty":"上級","estimated_time_min":210}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"鍋割坂を通って鉾立峠に出る道の入口。峠まで3.7km・約2時間、そこから大船山と中岳へそれぞれ約1時間30分と九州森林管理局が案内している。駐車場の情報は未確認。","sources":[{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"}]},{"trailhead_id":"gakurokuji","name":"岳麓寺登山口（大船山）","aliases":["岳麓寺","大船登山口"],"mountain_ids":["taisen"],"mountain_names":["大船山"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":33.073983,"longitude":131.316041,"elevation_m":658},"parking":{"available":true,"capacity":"簡易駐車場 約15台","fee":"不明","notes":"牧場入口のゲート手前に停める（九州森林管理局。表では「兵麓寺」と表記）。"},"facilities":{"toilet":"なし（九州森林管理局）","water_supply":"不明","vending_machine":"不明","trail_register_box":"あり（ゲート手前。山と溪谷）"},"access":{"by_car":"農免道路（久住〜庄内線）の岳麓寺入口から約2km（九州森林管理局）。マイカーのみ（山と溪谷）。","by_public_transit":"タクシーは久住観光タクシー（山と溪谷）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"トイレがないので、手前で済ませておく。6月初めのミヤマキリシマの季節は混む（九州森林管理局）。"},"mobile_signal":"不明","main_routes":[{"route_name":"岳麓寺大船登山口コース（5.0km。環境省は約3時間30分）","target_mountain":"大船山","difficulty":"中級","estimated_time_min":180}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"大船山への最短コースの登山口。5.0km・約3時間と九州森林管理局が案内している。トイレはなく、登山届のポストはゲートの手前にある。ミヤマキリシマの6月初めは混む。","sources":[{"title":"山と溪谷オンライン 登山口情報「岳麓寺」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1425","checked_date":"2026-12-23"},{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"環境省 阿蘇くじゅう国立公園「大船山コース」","url":"https://www.env.go.jp/nature/nationalparks/list/aso-kuju/course/08/","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"imamizu","name":"今水登山口","aliases":["今水大船登山口","大船黒岳登山口"],"mountain_ids":["taisen","kurodake"],"mountain_names":["大船山","黒岳"],"area":"久住","prefecture":"大分県","municipality":"竹田市（未確認）","address":null,"location":{"latitude":33.090745,"longitude":131.316703,"elevation_m":798.9},"parking":{"available":true,"capacity":"約10〜15台","fee":"不明","notes":"山と溪谷は10台程度、九州森林管理局は今水駐車場15台。"},"facilities":{"toilet":"なし（九州森林管理局）","water_supply":"不明","vending_machine":"不明","trail_register_box":"あり（舗装路の終わりの先。山と溪谷）"},"access":{"by_car":"農免道路（久住〜庄内線）の大船山登山口から約2km、「大船黒岳登山口」の標識に従う（九州森林管理局・山と溪谷）。","by_public_transit":"不明","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"不明","current_alerts":"2026年11月16日から2027年3月まで、伐採のため今水〜柳ヶ水の登山道とガラン台への舗装道が通行止め（くじゅうファンクラブ）。前岳〜高塚間で崩落があり道が分かりにくい（2026年5月）。"},"mobile_signal":"不明","main_routes":[{"route_name":"今水→風穴→黒岳（3.4km。風穴から1時間の急坂）","target_mountain":"黒岳","difficulty":"中級","estimated_time_min":180}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"大船山と黒岳の東の登山口。今は伐採のため今水〜柳ヶ水の道が2027年3月まで通行止め。黒岳へは風穴から急な坂が1時間続く。トイレはないが、登山届のポストはある。","sources":[{"title":"山と溪谷オンライン 登山口情報「今水登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1426","checked_date":"2026-12-23"},{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"oike","name":"男池園地","aliases":["男池","男池登山口","黒岳登山口"],"mountain_ids":["kurodake","hiji","taisen"],"mountain_names":["黒岳","平治岳","大船山"],"area":"久住","prefecture":"大分県","municipality":"由布市（未確認）","address":null,"location":{"latitude":33.12498,"longitude":131.292751,"elevation_m":863.3},"parking":{"available":true,"capacity":"約190台","fee":"園地の清掃協力金100円","notes":"山と溪谷の記載。九州森林管理局の表の「黒岳登山口（県道621号沿い、100台、トイレあり）」と同じ場所かは確かめていない。"},"facilities":{"toilet":"あり（九州森林管理局の「黒岳登山口」の記載。同じ場所かは未確認）","water_supply":"男池は名水百選の湧水（飲めるかは未確認）","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"九州自動車道・九重ICから約23km（山と溪谷）。県道621号沿い、長湯温泉から車で約20分（九州森林管理局）。","by_public_transit":"マイカーのみ（山と溪谷）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"前岳〜高塚間で崩落があり、道が分かりにくくなっている（くじゅうファンクラブ、2026年5月）。"},"mobile_signal":"不明","main_routes":[{"route_name":"男池→風穴→黒岳（4.5km。風穴から1時間の急坂）","target_mountain":"黒岳","difficulty":"中級","estimated_time_min":180}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"名水百選の男池がある園地の登山口。黒岳へは4.5km・約3時間で、風穴から先は急坂。平治岳や大船山へも道が続く。駐車は清掃協力金100円。前岳〜高塚の間は崩落で道が分かりにくい。","sources":[{"title":"山と溪谷オンライン 登山口情報「男池園地」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1275","checked_date":"2026-12-23"},{"title":"九州森林管理局 くじゅうの登山口と駐車場の表","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green12.html","checked_date":"2026-12-23"},{"title":"九州森林管理局「登山情報」（くじゅう）","url":"https://www.rinya.maff.go.jp/kyusyu/policy/business/conservation/kokonoe2/green13.html","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"yoshibu","name":"吉部登山口","aliases":["吉部コース登山口","吉部"],"mountain_ids":["hokke","taisen","hiji"],"mountain_names":["法華院温泉","大船山","平治岳"],"area":"久住","prefecture":"大分県","municipality":"玖珠郡九重町（未確認）","address":null,"location":{"latitude":33.131874,"longitude":131.255656,"elevation_m":940},"parking":{"available":true,"capacity":"有料の広い駐車場が2か所（台数は記載なし）","fee":"有料（額は記載なし）","notes":"ミヤマキリシマの季節は混む（山と溪谷）。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"マイカーのみ（山と溪谷）。","by_public_transit":"タクシーは第一交通 湯布院営業所（山と溪谷）。","winter_road_access":"冬は雪や凍結の日がある（詳しい規制は未確認）。"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"冬季閉鎖の情報は見つからなかった。","current_alerts":"2026年10月、吉部〜坊ガツル間でハチの巣が見つかり注意喚起があった（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[{"route_name":"暮雨の滝経由で坊ガツル・法華院温泉","target_mountain":"法華院温泉","difficulty":null,"estimated_time_min":null}],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"坊ガツルへ北から入る登山口。暮雨の滝を通って法華院温泉や大船山・平治岳へ向かえる。有料の駐車場が2か所ある。道のコースタイムは、公式の案内を確かめられなかった。","sources":[{"title":"山と溪谷オンライン 登山口情報「吉部コース登山口」","url":"https://www.yamakei-online.com/trailhead/detail.php?id=1422","checked_date":"2026-12-23"},{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"},{"title":"気象庁「九重山の活動状況」","url":"https://www.data.jma.go.jp/vois/data/report/activity%5Finfo/502.html","checked_date":"2026-12-23"},{"title":"国土地理院 標高API（地理院地図の標高）","url":"https://maps.gsi.go.jp/development/elevation_s.html","checked_date":"2026-12-23"}]},{"trailhead_id":"ichibanmizu","name":"一番水登山口（閉鎖中）","aliases":[],"mountain_ids":[],"mountain_names":[],"area":"久住","prefecture":"大分県","municipality":"竹田市","address":null,"location":{"latitude":null,"longitude":null,"elevation_m":null},"parking":{"available":null,"capacity":null,"fee":"不明","notes":"登山口が閉鎖されている。"},"facilities":{"toilet":"不明","water_supply":"不明","vending_machine":"不明","trail_register_box":"不明"},"access":{"by_car":"不明","by_public_transit":"不明","winter_road_access":"不明"},"regional_rules":{"volcanic_restriction":"九重山は噴火警戒レベル1（活火山であることに留意）。硫黄山の噴気孔では高温の火山ガスが出ている（気象庁、11月の資料）。","noyaki_and_pasture":"くじゅうの草原でも春先に野焼きがある。この場所の日程と範囲は未確認。"},"seasonal_and_alerts":{"winter_closure":"閉鎖中（復旧の見通しなし）","current_alerts":"2026年7月の大雨で橋と登山道が流され、登山口を閉鎖。復旧の見通しは立っていない。問い合わせは竹田市久住支所（くじゅうファンクラブ）。"},"mobile_signal":"不明","main_routes":[],"nearby_spots":{"hot_spring":"不明","convenience_or_station":"不明"},"app_description":"2026年7月の大雨で橋と登山道が流され、閉鎖されている登山口。復旧の見通しは立っていない。古い地図や登山記録にこの道が出ていても使わず、ほかの登山口を選ぶこと。","sources":[{"title":"くじゅうファンクラブ「登山道新着情報」（2026年12月23日に確認）","url":"https://kujufanclub.com/trail_info/","checked_date":"2026-12-23"}]}];
+const MTDB=[{"mountain_id":"kanmuri","name":"冠ヶ岳","elevation_m":1154,"area":"阿蘇","in_app":true,"app_destination_ids":["kanmuri"],"location":{"latitude":32.808081,"longitude":130.976245},"note":"外輪山の南西","elevation_source":"地理院の標高（アプリのデータ）"},{"mountain_id":"tawara","name":"俵山","elevation_m":1095,"area":"阿蘇","in_app":true,"app_destination_ids":["tawara","tawara2"],"location":{"latitude":32.838235,"longitude":130.969425},"note":"外輪山の南西","elevation_source":"地理院地図"},{"mountain_id":"oya","name":"大矢岳","elevation_m":1220,"area":"阿蘇","in_app":true,"app_destination_ids":["oya"],"location":{"latitude":32.793896,"longitude":130.999198},"note":"外輪山の南","elevation_source":"地理院地図"},{"mountain_id":"oyano","name":"大矢野岳","elevation_m":1236,"area":"阿蘇","in_app":true,"app_destination_ids":["oyano"],"location":{"latitude":32.788809,"longitude":131.005077},"note":"外輪山の南","elevation_source":"地理院地図"},{"mountain_id":"takadake","name":"高岳","elevation_m":1592,"area":"阿蘇","in_app":true,"app_destination_ids":["takadake"],"location":{"latitude":32.88438,"longitude":131.103888},"note":"阿蘇五岳の最高峰","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"nakadake","name":"中岳（阿蘇）","elevation_m":1506,"area":"阿蘇","in_app":true,"app_destination_ids":["nakadake"],"location":{"latitude":32.883552,"longitude":131.096978},"note":"噴火警戒レベル2・火口1km立入禁止","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"neko","name":"根子岳","elevation_m":1433,"area":"高森","in_app":true,"app_destination_ids":["neko"],"location":{"latitude":32.885426,"longitude":131.150665},"note":"天狗峰1433m。アプリの行き先は東峰（約1408m）","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"kishima","name":"杵島岳","elevation_m":1326,"area":"阿蘇","in_app":true,"app_destination_ids":["kishima"],"location":{"latitude":32.892741,"longitude":131.057882},"note":"","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"eboshi","name":"烏帽子岳","elevation_m":1337,"area":"阿蘇","in_app":true,"app_destination_ids":["eboshi"],"location":{"latitude":32.873712,"longitude":131.057968},"note":"","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"ojo","name":"往生岳","elevation_m":1238,"area":"阿蘇","in_app":false,"app_destination_ids":[],"location":{"latitude":32.901872,"longitude":131.065676},"note":"アプリの行き先にはまだない","elevation_source":"地理院地図"},{"mountain_id":"kujusan","name":"久住山","elevation_m":1786,"area":"久住","in_app":true,"app_destination_ids":["kujusan","kujusan2"],"location":{"latitude":33.082193,"longitude":131.240916},"note":"九重山。噴火警戒レベル1","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"kujunaka","name":"中岳（くじゅう）","elevation_m":1791,"area":"久住","in_app":true,"app_destination_ids":["kujunaka"],"location":{"latitude":33.086004,"longitude":131.249113},"note":"九州本土の最高峰","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"hokke","name":"法華院温泉（山小屋）","elevation_m":1312,"area":"久住","in_app":true,"app_destination_ids":["hokke"],"location":{"latitude":33.095101,"longitude":131.255164},"note":"山ではなく山小屋。アプリの行き先なので入れている","elevation_source":"地理院の標高（アプリのデータ）"},{"mountain_id":"hossho","name":"星生山","elevation_m":1762,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":33.0907,"longitude":131.2327},"note":"","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"ogi","name":"扇ヶ鼻","elevation_m":1698,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":33.0824,"longitude":131.2236},"note":"","elevation_source":"山と溪谷オンライン"},{"mountain_id":"tengu","name":"天狗ヶ城","elevation_m":1780,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":33.0865,"longitude":131.2457},"note":"","elevation_source":"山と溪谷オンライン"},{"mountain_id":"inahoshi","name":"稲星山","elevation_m":1774,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":33.0809,"longitude":131.2505},"note":"","elevation_source":"山と溪谷オンライン"},{"mountain_id":"shiraguchi","name":"白口岳","elevation_m":1720,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":null,"longitude":null},"note":"位置は未確認","elevation_source":"山と溪谷オンライン"},{"mountain_id":"mimata","name":"三俣山","elevation_m":1744,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":33.1039,"longitude":131.2465},"note":"山と溪谷は1748mと記載","elevation_source":"国土地理院「日本の主な山岳標高」"},{"mountain_id":"taisen","name":"大船山","elevation_m":1786,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":null,"longitude":null},"note":"位置は未確認","elevation_source":"山と溪谷オンライン"},{"mountain_id":"hiji","name":"平治岳","elevation_m":1643,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":null,"longitude":null},"note":"位置は未確認","elevation_source":"山と溪谷オンライン"},{"mountain_id":"kurodake","name":"黒岳（高塚山）","elevation_m":1587,"area":"久住","in_app":false,"app_destination_ids":[],"location":{"latitude":null,"longitude":null},"note":"位置は未確認","elevation_source":"山と溪谷オンライン"},{"mountain_id":"kura","name":"鞍岳","elevation_m":1118,"area":"阿蘇","in_app":true,"app_destination_ids":["kura"],"location":{"latitude":32.953584,"longitude":130.933857},"note":"北西外輪山","elevation_source":"地理院地図"},{"mountain_id":"tsumushi","name":"ツームシ山","elevation_m":1064,"area":"阿蘇","in_app":true,"app_destination_ids":["tsumushi"],"location":{"latitude":32.963811,"longitude":130.94274},"note":"","elevation_source":"地理院地図"},{"mountain_id":"hase","name":"長谷峠","elevation_m":866,"area":"高森","in_app":true,"app_destination_ids":["hase"],"location":{"latitude":32.791965,"longitude":131.100712},"note":"山ではなく峠。アプリの行き先なので入れている","elevation_source":"地理院の標高（アプリのデータ）"},{"mountain_id":"takachiho","name":"高千穂野","elevation_m":1102,"area":"高森","in_app":true,"app_destination_ids":["takachiho"],"location":{"latitude":32.791171,"longitude":131.068997},"note":"南外輪山","elevation_source":"地理院の標高（アプリのデータ）"},{"mountain_id":"daikan","name":"大観峰","elevation_m":936,"area":"阿蘇","in_app":true,"app_destination_ids":["daikan"],"location":{"latitude":32.996374,"longitude":131.067226},"note":"北外輪山の展望所","elevation_source":"地理院地図"}];
+const IDMAP={"version":"v2","checked_date":"2026-12-23","area":"阿蘇・高森・久住（阿蘇市・高森町・南阿蘇村・西原村・菊池市・竹田市・九重町・由布市の周り）","mountain_id_rule":"やまナビの行き先（PRESETS）のIDをそのまま山のIDにした。同じ山で登山口だけ違う行き先は、1つの山IDにまとめた。アプリにない山は、同じ書き方で新しくIDを付けた（in_app:false）。","trailhead_id_rule":"やまナビの出発点（STARTS）のIDがある登山口はそのIDを使った。ない登山口は同じ書き方で新しく付けた。","app_destination_to_mountain":{"kanmuri":"kanmuri","tawara":"tawara","tawara2":"tawara","oya":"oya","oyano":"oyano","jizo":null,"takadake":"takadake","nakadake":"nakadake","neko":"neko","kishima":"kishima","eboshi":"eboshi","kujusan":"kujusan","kujusan2":"kujusan","kujunaka":"kujunaka","hokke":"hokke","kura":"kura","tsumushi":"tsumushi","hase":"hase","takachiho":"takachiho","daikan":"daikan"},"app_start_to_trailhead":{"jizo":"jizo","tetto":"tetto","senzui":"senzui","kusa":"kusa","ooto":"ooto","makinoto":"makinoto","choja":"choja","tawaratoge":"tawaratoge","kuraw":"kuraw","shimizu":"shimizu","daikanp":"daikanp"},"app_start_notes":{"choja":"アプリの道の出発点は長者原ビジターセンターのすぐ横（約60m）。v1では山と溪谷の地図の点を使ったため、北へ約1kmずれていたのをv2で直した。","tawaratoge":"アプリの道は展望所から南へ約380m登った所（標高約840m）から始まる。","kusa":"アプリの出発点は駐車場の中（約140m東）。データベースの位置は山と溪谷の東登山口。"},"difficulty_rule":{"初級":"環境省などが初級としている、または危険箇所の記載がない短い道","中級":"一般的な登山道。大きな岩場やロープの記載はないが、距離や登りがある","上級":"岩場・ロープ・崩れやすい所・健脚向きなどの記載がある","null":"公式の案内も信頼できる記録も見つからず、決められなかった"},"null_rule":"確かめられなかった数値や設備は null または「不明」。推測では埋めていない。","estimated_time_rule":"片道の分。環境省・九州森林管理局・旅行メディアに書かれた時間だけを入れ、ない所は null。","elevation_rule":"国土地理院の標高API（1mか5mのレーザ測量）で、データベースの位置の標高を読んだ。","counts":{"trailheads":28,"with_location":21},"status":{"ooto":["closed","大戸尾根ルートは県が通行不可"],"hinoo":["closed","日ノ尾尾根ルートは県が通行不可"],"sanjo":["closed","中岳・高岳へ登れる道は今は通行不可"],"ichibanmizu":["closed","2026年7月の大雨で閉鎖中"],"kyokushi":["caution","施設が休館中（屋外トイレは使える）"],"imamizu":["caution","今水〜柳ヶ水の道が2027年3月まで通行止め"],"oike":["caution","前岳〜高塚間で崩落"],"hakoishi":["caution","道の状態が未確認・国道265号に工事の表示"],"tsurui":["caution","道の状態が未確認"]},"status_rule":"closed＝この登山口から目的の山へ登れる道が今は通れない。caution＝使えるが、出かける前に確かめたいことがある。書いていない登山口は特別な注意なし（ただし、どこも冬は凍結に注意）。","changes":["v2（2026年12月23日）：長者原の位置を、長者原ビジターセンター（33.118956, 131.230432、標高1029.6m）に直した。"]};
+// ===== 登山口データベース（2026年12月23日に調べた内容。data/trailheads_aso_kuju_20261223_v2.json と同じ） =====
+const D2M=IDMAP.app_destination_to_mountain,S2T=IDMAP.app_start_to_trailhead;
+const thOfStart=s=>s&&S2T[s.id]?THDB.find(t=>t.trailhead_id===S2T[s.id]):null;
+const thLoc=t=>t&&t.location.latitude!=null?{lat:t.location.latitude,lon:t.location.longitude}:null;
+function thState(t){const s=(IDMAP.status||{})[t.trailhead_id];return s?(s[0]==='closed'?9:3):0}
+const thWhy=t=>((IDMAP.status||{})[t.trailhead_id]||[])[1]||'';
+const hmMin=m=>m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分`;
+function thCard(t,isApp){
+  const st=thState(t),p=t.parking,f=t.facilities,ac=t.access,a=t.seasonal_and_alerts,L=thLoc(t);
+  const badge=st===9?'<span class="lv lv9">今は登れない</span> ':st===3?'<span class="lv lv3">注意</span> ':'';
+  const short=[p.capacity?'P '+p.capacity:(p.available===true?'P あり':'P 不明'),/^あり/.test(f.toilet||'')?'トイレあり':/^なし/.test(f.toilet||'')?'トイレなし':'トイレ不明'].join('・');
+  const kv=(k,v)=>v&&v!=='不明'?`<b>${k}</b><span>${esc(v)}</span>`:'';
+  const routes=t.main_routes.length?t.main_routes.map(r=>`${esc(r.route_name)}${r.difficulty?`（${r.difficulty}`:'（難しさ不明'}${r.estimated_time_min?`・片道約${hmMin(r.estimated_time_min)}）`:'）'}`).join('<br>'):'';
+  return `<details class="thdb"><summary>${badge}<b>${esc(t.name)}</b>${isApp?'（アプリの道）':''}<span class="thshort"> ${esc(short)}</span></summary>
+${st?`<p class="note" style="margin:4px 0"><b>${st===9?'今は登れない':'注意'}：${esc(thWhy(t))}</b></p>`:''}<p class="note" style="margin:4px 0">${esc(t.app_description)}</p><div class="kv">
+${kv('駐車場',[p.capacity,p.fee&&p.fee!=='不明'?p.fee:'',p.notes].filter(Boolean).join('。'))}${kv('トイレ',f.toilet)}${kv('登山届',f.trail_register_box)}${kv('水',f.water_supply)}
+${kv('車で',ac.by_car)}${kv('バス・電車',ac.by_public_transit)}${kv('冬の道',ac.winter_road_access)}
+${a.current_alerts?`<b>今の注意</b><span style="color:var(--warn,#f5a524)">${esc(a.current_alerts)}</span>`:''}${kv('閉鎖',a.winter_closure&&!/見つからなかった/.test(a.winter_closure)?a.winter_closure:'')}
+${kv('火山',t.regional_rules.volcanic_restriction)}${kv('野焼き・牧野',t.regional_rules.noyaki_and_pasture)}
+${routes?`<b>道と難しさ</b><span>${routes}</span>`:''}
+<b>位置</b><span>${L?`${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}${t.location.elevation_m!=null?`（標高${t.location.elevation_m}m）`:''}　<a href="geo:${L.lat.toFixed(6)},${L.lon.toFixed(6)}">ナビアプリで開く</a>　<a href="https://maps.gsi.go.jp/#17/${L.lat.toFixed(6)}/${L.lon.toFixed(6)}/" target="_blank" rel="noopener">地理院地図</a>`:'確かめられませんでした'}</span>
+</div><p class="note">出典（${esc(t.sources[0].checked_date)}に確認）：${t.sources.map(s=>`<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('、')}</p></details>`}
+function renderMT(){
+  const c=course(),el=$('mt');if(!el)return;const s=startPt(),appT=thOfStart(s),mid=D2M[destId];
+  let list=mid?THDB.filter(t=>t.mountain_ids.includes(mid)):[];
+  list.sort((a,b)=>(b===appT)-(a===appT)||thState(a)-thState(b));
+  let h='';
+  if(list.length){const ok=list.filter(t=>thState(t)<9).length;
+    h+=`<h3 style="font-size:15px;margin:6px 0 2px">この山の登山口（${list.length}か所・今使えるのは${ok}か所）</h3><p class="note" style="margin:0 0 4px">押すと駐車場・トイレ・道路・今の注意・道の難しさが開きます。確かめられなかった所は「不明」です。</p>`+list.map(t=>thCard(t,t===appT)).join('')}
+  if(c){const rows=[['行き',c.go],['帰り',c.back]].map(([k,id])=>{const t=TECH[id]||TECH[(id||'').replace(/_r$/,'')]||TECH[id+'_r']||(id==='main_r'||id==='main_road'?TECH.main:id==='tawara_r'||id==='tawara_road'?TECH.tawara:id==='south_r'?TECH.south:null);const r=routes[id];
+      const lv=r&&r.closed?9:t?t[0]:null;return `<li><b>${k}</b>：${lv?`<span class="lv lv${lv}">${LV[lv]}</span> `:'<span class="lv">未確認</span> '}${t?esc(t[1])+(t[2].length?' '+t[2].map(lnk).join('、'):''):'道の様子を確かめられませんでした。地図の線だけの道です。'}</li>`});
+    h+=`<h3 style="font-size:15px;margin:8px 0 2px">アプリの道の険しさ</h3><ul class="note" style="margin:0 0 6px;padding-left:18px">${rows.join('')}<li>体力の目安は計画表の「コース定数」で出ます。</li></ul>`}
+  // GPSがあるとき：登山口までの距離と、近くの登山口
+  if(pos&&realPos){
+    if(s){const tg=thLoc(appT)||s,dS=dist(pos.lat,pos.lon,tg.lat,tg.lon),r=activeRoute(),off=r?nearestOnLine(r,pos.lat,pos.lon).d:1e9;
+      if(dS>1000&&off>300)h+=`<p class="note"><b>${esc(appT?appT.name:s.name)}まで直線 ${fmtD(dS)}</b>（${dirName(bearing(pos.lat,pos.lon,tg.lat,tg.lon))}）${appT&&thState(appT)===9?'。この登山口からは今は登れません':''}。車のナビは <a href="geo:${tg.lat.toFixed(6)},${tg.lon.toFixed(6)}">ナビアプリで開く</a>。</p>`}
+    const s0=appT&&thLoc(appT)||s,farS=!s0||dist(pos.lat,pos.lon,s0.lat,s0.lon)>1000;
+    const near=!farS?[]:THDB.filter(t=>thLoc(t)&&t!==appT&&thState(t)<9).map(t=>({t,m:dist(pos.lat,pos.lon,t.location.latitude,t.location.longitude)})).filter(o=>o.m<5000).sort((a,b)=>a.m-b.m).slice(0,4);
+    if(near.length)h+=`<p class="note" style="margin-bottom:4px">近くの登山口（5km以内）：</p><div class="row" style="padding:0 0 6px">`+near.map(o=>{
+      const ds=PRESETS.filter(p=>!p.start&&o.t.mountain_ids.includes(D2M[p.id]));const best=ds.find(p=>S2T[p.from]===o.t.trailhead_id)||ds[0];
+      return best?`<button data-go="${esc(best.id)}">${esc(o.t.name)}まで${fmtD(o.m)}：${esc(best.name.split('（')[0])}へ</button>`:`<button disabled>${esc(o.t.name)}まで${fmtD(o.m)}（アプリに道なし）</button>`}).join('')+'</div>'}
+  el.innerHTML=h;
+  el.querySelectorAll('button[data-go]').forEach(b=>b.onclick=()=>{const x=$('dest');x.value=b.dataset.go;x.dispatchEvent(new Event('change'))});
+}
+// 登山口データの書き出し（JSON）
+async function saveFile(name,text,type,btn,label){
+  if(dlApi){try{await dlApi.save({filename:name,data:new Blob([text],{type})});btn.textContent='保存しました'}catch(e){btn.textContent='保存しませんでした'}setTimeout(()=>btn.textContent=label,2500);return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){btn.textContent='保存できませんでした'}}
+$('db_th').onclick=()=>saveFile('trailheads_aso_kuju_20261223_v2.json',JSON.stringify(THDB,null,1),'application/json',$('db_th'),'登山口データ（JSON）');
+$('db_mt').onclick=()=>saveFile('mountains_idmap_aso_kuju_20261223_v2.json',JSON.stringify({mountains:MTDB,id_map:IDMAP},null,1),'application/json',$('db_mt'),'山とIDの対応表（JSON）');
+var gearReady=false;
+// ===== 持ち物チェック（季節・山・行程で変わる。チェックはこの端末だけに残る） =====
+const GSRC={npa:['警察庁「令和8年 冬山情報」（11月1日現在）','https://www.npa.go.jp/publications/statistics/safetylife/chiiki/r8fuyuyama.pdf'],
+ nagano:['長野県「登山Safety Book」（令和6年4月）','https://www.pref.nagano.lg.jp/kankoki/sangakusounan/documents/r6websafetybook.pdf'],
+ yamanashi:['山梨県警察「山岳装備」','https://www.pref.yamanashi.jp/police/p_tiiki/sangaku/sangakusoubi.html'],
+ ykb:['山と溪谷オンライン「日帰り登山の持ち物」','https://www.yamakei-online.com/beginners/step04_3.php'],
+ oita:['大分県「山岳遭難の発生状況と注意」（令和8年5月末）','https://pref.oita.jp/uploaded/attachment/2271513.pdf'],
+ jpn:['日本スポーツ振興センター 登山研修所の教材「山の特徴」','https://www.jpnsport.go.jp/tozanken/Portals/0/images/contents/syusai/2018/text/text3-1.pdf']};
+// k:キー n:名前 g:1必須 2あると便利 w:なぜ c:条件（無ければいつも）
+const GEAR=[
+ {k:'phone',n:'スマホ（地図を保存して、満充電）',g:1,w:'連絡と位置の確認。予備の電池も'},
+ {k:'battery',n:'モバイルバッテリーとケーブル',g:1,w:'GPSを使うと電池の減りが早い'},
+ {k:'rain',n:'雨具（上下が分かれたもの）',g:1,w:'防寒着の代わりにもなる'},
+ {k:'lamp',n:'ヘッドランプ（予備の電池）',g:1,w:'日帰りでも暗くなったときに。自分の位置を知らせる役にも'},
+ {k:'food',n:'行動食と非常食',g:1,w:'予定より長くなったときに'},
+ {k:'water',n:'水',g:1,w:'量は下の目安を見て'},
+ {k:'map',n:'紙の地図とコンパス',g:1,w:'スマホの電池が切れたときに'},
+ {k:'first',n:'救急セット・いつもの薬',g:1,w:'ばんそうこう、テーピング、痛み止めなど'},
+ {k:'warm',n:'防寒着（フリースや薄手のダウン）',g:1,w:'山の上は登山口より寒い'},
+ {k:'cap',n:'帽子と手袋',g:1,w:''},
+ {k:'shoes',n:'登山靴',g:1,w:''},
+ {k:'pack',n:'ザック',g:1,w:''},
+ {k:'card',n:'健康保険証（写しでも）',g:1,w:''},
+ {k:'plan',n:'登山届を出す・家族に予定を送る',g:1,w:'計画表の下の「家族に送る」が使える'},
+ {k:'tp',n:'トイレットペーパー・ごみ袋',g:1,w:''},
+ {k:'pole',n:'トレッキングポール',g:2,w:'下りのひざの負担を減らす'},
+ {k:'cover',n:'ザックカバー・防水の袋',g:2,w:''},
+ {k:'sun',n:'日焼け止め・サングラス',g:2,w:''},
+ {k:'whistle',n:'笛',g:2,w:'助けを呼ぶときに'},
+ {k:'sheet',n:'レスキューシート（またはツェルト）',g:2,w:'動けなくなったときの寒さよけ'},
+ {k:'knife',n:'小さなナイフ・ライター',g:2,w:''},
+ {k:'towel',n:'タオル・着替え（車に置く分も）',g:2,w:''},
+ {k:'memo',n:'メモと筆記具',g:2,w:''},
+ // 季節や山で足す物
+ {k:'eisen',n:'軽アイゼンかチェーンスパイク',g:1,w:'冬の高い山は道が凍る',c:o=>o.winter&&(o.high||o.area==='kuju')},
+ {k:'gaiter',n:'スパッツ（ゲイター）',g:2,w:'雪やぬかるみよけ',c:o=>o.winter&&(o.high||o.area==='kuju')},
+ {k:'wwarm',n:'冬用の厚い手袋・ニット帽・ネックウォーマー',g:1,w:'強い風で体感温度が下がる',c:o=>o.winter},
+ {k:'down',n:'厚手の防寒着（ダウンなど）',g:1,w:'休むと体が冷える',c:o=>o.winter},
+ {k:'thermos',n:'温かい飲み物（保温ボトル）',g:2,w:'',c:o=>o.winter},
+ {k:'helmet',n:'ヘルメット',g:2,w:'活火山や岩場では持っていくよう勧められている',c:o=>o.area==='gogaku'},
+ {k:'mask',n:'マスクかタオル（火山ガスよけ）',g:1,w:'熊本県が携帯を呼びかけている',c:o=>o.area==='gogaku'||o.area==='kuju'},
+ {k:'goggle',n:'ゴーグル',g:2,w:'火山灰よけ',c:o=>o.area==='gogaku'},
+ {k:'ptoilet',n:'携帯トイレ',g:1,w:'山の上にトイレがない（阿蘇）。久住分れのトイレは冬は閉まる',c:o=>o.area==='gogaku'||(o.area==='kuju'&&o.winter)},
+ {k:'cool',n:'塩分の補給（塩あめなど）',g:1,w:'熱中症よけ',c:o=>o.summer},
+ {k:'insect',n:'虫よけ',g:2,w:'',c:o=>o.summer},
+ {k:'stay',n:'泊まる物（着替え・洗面具・宿の予約の控え）',g:1,w:'',c:o=>o.stay},
+];
+let gearHide=store.get('gearHide',[]),gearDone=store.get('gearDone',{day:'',k:[]});
+if(gearDone.day!==new Date().toDateString())gearDone={day:new Date().toDateString(),k:[]};
+function gearOpts(){const m=new Date().getMonth()+1,sel=$('gSeason')?$('gSeason').value:'auto';
+  const se=sel!=='auto'?sel:(m===12||m<=3?'winter':m<=5?'spring':m<=9?'summer':'autumn');
+  const d=curDest();return{season:se,winter:se==='winter',summer:se==='summer',high:(d.ele||0)>=1300,area:areaOf(),stay:destId==='hokke'||($('gStay')&&$('gStay').checked)}}
+function gearHours(){try{const P=planRows();if(!P||!P.rows||!P.rows.length)return null;return (P.end-P.t0)/3.6e6}catch(e){return null}}
+function renderGear(){const el=$('gear');if(!el)return;const o=gearOpts();
+  const list=GEAR.filter(x=>!x.c||x.c(o)),vis=list.filter(x=>!gearHide.includes(x.k)),done=vis.filter(x=>gearDone.k.includes(x.k)).length;
+  const row=x=>`<li class="gi${gearDone.k.includes(x.k)?' gdone':''}"><label><input type="checkbox" data-gk="${x.k}"${gearDone.k.includes(x.k)?' checked':''}><span>${esc(x.n)}${x.c?' <span class="lv lv3">'+(o.winter&&/eisen|gaiter|wwarm|down|thermos/.test(x.k)?'冬':o.summer&&/cool|insect/.test(x.k)?'夏':x.k==='stay'?'泊まり':'この山')+'</span>':''}</span></label>${x.w?`<small>${esc(x.w)}</small>`:''} <button class="gx" data-gh="${x.k}" title="持っていかない物として外す">外す</button></li>`;
+  const sec=(g,t)=>{const xs=vis.filter(x=>x.g===g);return xs.length?`<h3 style="font-size:15px;margin:8px 0 2px">${t}（${xs.length}）</h3><ul class="glist">${xs.map(row).join('')}</ul>`:''};
+  const h=gearHours(),w=(+$('pWt').value||60),ml=h?Math.round(w*h*5/50)*50:null;
+  const sn={winter:'冬',spring:'春',summer:'夏',autumn:'秋'}[o.season];
+  el.innerHTML=`<p class="note" style="margin:4px 0">${sn}・${esc(curDest().name.split('（')[0])}${o.stay?'・泊まり':'・日帰り'}の持ち物です。準備できた物にチェックを入れます（チェックは今日1日だけ残ります）。準備できたのは <b>${done} / ${vis.length}</b>。</p>`
+   +sec(1,'必ず持つ物')+sec(2,'あると便利な物')
+   +(gearHide.length?`<p class="note">外した物：${gearHide.map(k=>{const x=GEAR.find(g=>g.k===k);return x?esc(x.n):''}).filter(Boolean).join('、')}　<button id="gUnhide">外した物を戻す</button></p>`:'')
+   +`<div class="kv"><b>水の目安</b><span>${ml?`約${ml}ml（大分県の式：体重${w}kg×${h.toFixed(1)}時間×5ml）。夏や汗をかく日は多めに。計画表のコース定数からの目安も参考に。`:'計画表で出発時刻を入れると出ます。'}</span></div>
+<p class="note">出典：${['npa','nagano','yamanashi','ykb','oita'].map(k=>`<a href="${GSRC[k][1]}" target="_blank" rel="noopener">${esc(GSRC[k][0])}</a>`).join('、')}。山梨県警は雨具・ヘッドランプ・予備電池つき携帯電話・非常食などを必ず持つよう、長野県は携帯電話・雨具・ヘッドライト・非常食と飲み物を最低限持つよう呼びかけています。</p>`;
+  el.querySelectorAll('input[data-gk]').forEach(c=>c.onchange=()=>{const k=c.dataset.gk;gearDone.k=gearDone.k.filter(x=>x!==k);if(c.checked)gearDone.k.push(k);store.set('gearDone',gearDone);renderGear()});
+  el.querySelectorAll('button[data-gh]').forEach(b=>b.onclick=()=>{gearHide.push(b.dataset.gh);store.set('gearHide',gearHide);renderGear()});
+  const u=$('gUnhide');if(u)u.onclick=()=>{gearHide=[];store.set('gearHide',gearHide);renderGear()};
+  renderTemp();
+}
+// 山頂付近の気温と体感の目安
+function renderTemp(){const el=$('tempout');if(!el)return;const t=parseFloat($('tBase').value),wd=+$('tWind').value,s=startPt(),d=curDest();
+  if(isNaN(t)||!s||s.ele==null||d.ele==null){el.textContent='登山口の気温を入れると、山頂付近の気温の目安が出ます。';return}
+  const dz=d.ele-s.ele,top=t-0.6*dz/100,feel=top-wd;
+  el.innerHTML=`山頂付近（標高${d.ele}m）の気温は約<b>${top.toFixed(0)}℃</b>（登山口${s.ele}mより${Math.round(dz)}m高い）。風が${wd}m/sなら体感は約<b>${feel.toFixed(0)}℃</b>。${feel<=0?'<br><b>体感が0℃以下です。厚い防寒着と手袋を。凍った道に注意。</b>':feel<=10?'<br>防寒着を持っていきます。':''}
+<br><small>標高が1,000m上がると気温は約6℃下がる、気温10℃で風速10m/sなら体感は0℃ほど（日本スポーツ振興センター 登山研修所の教材）。体感は「風速1m/sで約1℃下がる」とした目安です。天気予報の山の上の気温があれば、そちらを使ってください。</small>`}
+$('tBase').addEventListener('input',renderTemp);$('tWind').addEventListener('change',renderTemp);
+['gSeason','gStay'].forEach(id=>$(id).addEventListener('change',renderGear));
+['pWt','pStart','pRest','pRound'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(renderGear,50))});
+
+gearReady=true;
+// ===== GPSがあるときの機能 =====
+// 通過記録：地点の30m以内を通ったら時刻を残す（GPSのときだけ）
+let PASS=store.get('pass',{day:'',items:[]});
+const today=()=>new Date().toDateString();
+if(PASS.day!==today())PASS={day:today(),items:[]};
+function checkPass(){
+  if(!realPos||!pos||pos.acc>50)return;const now=Date.now();
+  const cand=WPTS.filter(w=>(w.area||'kanmuri')===areaOf()).map(w=>({id:w.id,name:w.name,lat:w.lat,lon:w.lon}));
+  const d=curDest(),s=startPt();cand.push({id:'dest:'+d.id,name:d.name.split(/[（ ]/)[0],lat:d.lat,lon:d.lon});if(s)cand.push({id:'start:'+s.id,name:s.name.split(/[（ ]/)[0],lat:s.lat,lon:s.lon});
+  for(const w of cand){if(dist(pos.lat,pos.lon,w.lat,w.lon)>30)continue;const last=PASS.items.filter(x=>x.id===w.id).pop();if(last&&now-last.t<30*6e4)continue;
+    PASS.items.push({id:w.id,name:w.name,t:now,dest:destId});store.set('pass',PASS);drawPass()}
+}
+function drawPass(){const el=$('passlog');if(!el)return;const it=PASS.items.filter(x=>x.dest===destId);if(!it.length){el.textContent=realPos?'地点を通ると、ここに通過した時刻が残ります。':'';return}
+  const P=planRows();el.innerHTML='<b>通過した時刻</b>：'+it.map(x=>{let df='';if(P&&plan.set){const row=P.rows.find(r=>r.name===x.name);if(row){const m=Math.round((x.t-row.t)/6e4);df=m>=5?`（予定より${m}分遅れ）`:m<=-5?`（予定より${-m}分早い）`:'（ほぼ予定どおり）'}}return `${esc(x.name)} ${hm(new Date(x.t))}${df}`}).join('、')}
+// 動かない時間の見守り（記録中、登山口と目的地の近く以外）
+let anchor=null,stillWarned=false;
+function checkStill(){
+  if(!realPos||!recording||!pos)return null;const now=Date.now();
+  if(!anchor||dist(anchor.lat,anchor.lon,pos.lat,pos.lon)>25){anchor={lat:pos.lat,lon:pos.lon,t:now};stillWarned=false;return null}
+  const d=curDest(),s=startPt();if(dist(pos.lat,pos.lon,d.lat,d.lon)<100||(s&&dist(pos.lat,pos.lon,s.lat,s.lon)<150))return null;
+  const min=(now-anchor.t)/6e4;if(min<20)return null;
+  if(!stillWarned){stillWarned=true;navigator.vibrate&&navigator.vibrate([200,100,200]);say('20分ほど動いていません。大丈夫ですか。',false)}
+  return Math.round(min)}
+// 軌跡をGPXで保存
+function gpxText(){const e=s=>String(s).replace(/[<&>]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;'}[c]));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="yamanavi" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${e(curDest().name)} ${new Date(recStart||Date.now()).toLocaleDateString('ja-JP')}</name><trkseg>\n`+
+    track.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('\n')+`\n</trkseg></trk>\n</gpx>\n`}
+$('gpx_out').onclick=()=>{if(track.length<2){$('gpx_out').textContent='まだ軌跡がありません';setTimeout(()=>$('gpx_out').textContent='軌跡を保存（GPX）',2500);return}
+  const d=new Date(recStart||Date.now()),fn=`yamanavi_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.gpx`,txt=gpxText();
+  if(dlApi){dlApi.save({filename:fn,data:new Blob([txt],{type:'application/gpx+xml'})}).then(()=>{$('gpx_out').textContent='保存しました'},()=>{$('gpx_out').textContent='保存しませんでした'}).finally(()=>setTimeout(()=>$('gpx_out').textContent='軌跡を保存（GPX）',2500));return}
+  try{const b=new Blob([txt],{type:'application/gpx+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('gpx_out').textContent='保存できませんでした'}};
+let dlApi=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dlApi=x}).catch(()=>{})}catch(e){}
+// 記録のまとめ（下山しましたの文にも入れる）
+function trackSummary(){if(track.length<2)return '';let w=0,up=0,dn=0;for(let i=1;i<track.length;i++){w+=dist(track[i-1][0],track[i-1][1],track[i][0],track[i][1]);const a=track[i-1][2],c=track[i][2];if(a!=null&&c!=null){const x=c-a;if(x>0)up+=x;else dn-=x}}
+  const min=(track[track.length-1][3]-track[0][3])/6e4;return `歩いた距離 ${fmtD(w)}、時間 ${fmtMin(min)}、登り ${Math.round(up)}m・下り ${Math.round(dn)}m`}
+// 電池の節約：GPSの更新をゆるめる
+let ecoOn=store.get('eco',false),watchId=null;
+function startWatch(){if(!('geolocation' in navigator))return;if(watchId!=null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,ecoOn?{enableHighAccuracy:false,maximumAge:60000,timeout:60000}:{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  $('eco').textContent=ecoOn?'電池の節約中（押すと戻す）':'電池を節約';$('eco').classList.toggle('on',ecoOn)}
+$('eco').onclick=()=>{ecoOn=!ecoOn;store.set('eco',ecoOn);startWatch()};
+// 予定と比べた遅れ
+function planDelay(P){
+  if(!P||!pos||userRoute||!plan.set)return null;const now=Date.now();if(now<P.t0||now>P.end+3*36e5)return null;
+  const r=phase==='go'?P.g:P.bk,n=nearestOnLine(r,pos.lat,pos.lon);if(n.d>150)return null;
+  const s=startPt(),d=curDest(),base=phase==='go'?nearestOnLine(r,s.lat,s.lon).along:nearestOnLine(r,d.lat,d.lon).along;
+  const myCum=(phase==='go'?0:P.goLen)+(n.along-base);
+  for(let i=1;i<P.rows.length;i++){const a=P.rows[i-1],b=P.rows[i];if(myCum>=a.cum-5&&myCum<=b.cum+5){const ta=a.dep||a.t,f=b.cum>a.cum?(myCum-a.cum)/(b.cum-a.cum):0;return Math.round((now-(ta+Math.max(0,Math.min(1,f))*(b.t-ta)))/6e4)}}
+  return null;
+}
+
+// ---- 標高・速さ
+async function fetchDem(lat,lon){if(demo||Date.now()-demAt<20000)return;demAt=Date.now();
+  try{const r=await fetch(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${lon.toFixed(6)}&lat=${lat.toFixed(6)}&outtype=JSON`);const j=await r.json();if(typeof j.elevation==='number'){demEle={v:j.elevation,lat,lon};update()}}catch(e){}}
+function curEle(){if(!pos)return null;
+  if(demEle&&dist(demEle.lat,demEle.lon,pos.lat,pos.lon)<60)return{v:demEle.v,src:'地図の標高'};
+  const g=demAt2(pos.lat,pos.lon);if(g!=null)return{v:g,src:'地図の標高'};
+  if(pos.alt!=null)return{v:pos.alt,src:'GPS（±数十m）'};return null}
+function myPace(){if(track.length<5)return null;const now=Date.now(),seg=track.filter(p=>now-p[3]<30*6e4);if(seg.length<5)return null;
+  let d=0;for(let i=1;i<seg.length;i++)d+=dist(seg[i-1][0],seg[i-1][1],seg[i][0],seg[i][1]);const min=(seg[seg.length-1][3]-seg[0][3])/6e4;if(min<5||d<100)return null;return{kmh:d/1000/(min/60),min}}
+const speed=()=>{const p=myPace();return p?Math.max(1.5,Math.min(6,p.kmh*1.15)):4.5/paceF};
+function say(t,force){if(!(voiceOn||force)||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';speechSynthesis.speak(u)}catch(e){}}
+
+// ---- 画面の更新
+function update(){
+  const d=targetPt(),now=new Date(),ss=sunset(now,d.lat,d.lon);
+  $('sunset').textContent='日の入り '+hm(ss)+'（あと'+fmtMin((ss-now)/6e4)+'）';
+  const lb=leaveBy||d.leaveBy;let leave;if(lb){const [h,m]=lb.split(':').map(Number);leave=new Date(now);leave.setHours(h,m,0,0)}else leave=new Date(ss-3*36e5);
+  $('tlabel').textContent='下山開始の目安 '+hm(leave)+' まで';
+  const left=(leave-now)/6e4,toSun=(ss-now)/6e4;$('tleft').textContent=left>0?fmtMin(left):'過ぎました';
+  const b=$('banner');let msg='',cls='';
+  $('destlabel').textContent=d.name.split(/[（ ]/)[0]+' まで';
+  if(!pos){b.className=cls;b.textContent=msg;drawLegs();drawPlan();return}
+  const r=activeRoute(),e=curEle(),kmh=speed();
+  let rem=dist(pos.lat,pos.lon,d.lat,d.lon),kind='直線',off=null,u=null,dw=null;
+  if(r){const n=nearestOnLine(r,pos.lat,pos.lon),nd=nearestOnLine(r,d.lat,d.lon);off=n.d;
+    if(nd.d<150){rem=Math.abs(nd.along-n.along)+n.d;kind='道のり';const ud=upDown(r,n.along,nd.along),fw=nd.along>=n.along;u=fw?ud.up:ud.dn;dw=fw?ud.dn:ud.up}
+    if(!demo&&off>50&&off<1500&&pos.acc<40)offCount++;else{offCount=0;offWarned=false}
+    if(offCount>=3){const np=pointAt(r,n.along),bb=bearing(pos.lat,pos.lon,np[0],np[1]);cls='bad';msg=`ルートから約${Math.round(off)}m離れています。道は${dirName(bb)}（${Math.round(bb)}°）の方へ約${Math.round(off)}m。来た道を確かめてください。`;if(!offWarned){offWarned=true;navigator.vibrate&&navigator.vibrate([300,150,300]);say(msg,true)}}}
+  const near=WPTS.filter(w=>w.note&&w.junction).map(w=>({w,m:dist(pos.lat,pos.lon,w.lat,w.lon)})).sort((x,y)=>x.m-y.m)[0];
+  if(near&&near.m<70&&!cls){cls='warn';msg=`${near.w.name}（あと${Math.round(near.m)}m）：${near.w.note}`;if(lastJunction!==near.w.id&&!demo){lastJunction=near.w.id;navigator.vibrate&&navigator.vibrate(200);say(near.w.name+'です。'+near.w.note,true)}}
+  else if(!near||near.m>150)lastJunction=null;
+  const bs=banState(pos.lat,pos.lon);
+  if(bs&&bs.inside){cls='bad';msg=`立入禁止の範囲（中岳火口からおおむね1km）に入っています。すぐ範囲の外へ出てください。`;if(!banWarned&&!demo){banWarned=true;navigator.vibrate&&navigator.vibrate([400,200,400]);say('立入禁止の範囲に入っています',true)}}
+  else if(bs&&bs.m<300){banWarned=false;if(cls!=='bad'){cls='warn';msg=`立入禁止の範囲まであと約${Math.round(bs.m/10)*10}m。赤い線の内側には入らないでください（${bs.B.checked.replace(/^\d+-0?(\d+)-0?(\d+)$/,'$1月$2日')}時点の規制）。`}}
+  else banWarned=false;
+  const still=checkStill();if(still&&!cls){cls='warn';msg=`${still}分ほど同じ場所にいます。休憩中ならそのままで。具合が悪いときは家族か110番に連絡を。`}
+  b.className=cls;b.textContent=msg;
+  if(phase==='go'&&!d.start&&rem<30&&realPos){if(!arrivedAt)arrivedAt=Date.now();if(Date.now()-arrivedAt>60000){setPhase('back','目的地に着いたので「いま帰り」に切り替えました');return}}else arrivedAt=null;
+  const br=bearing(pos.lat,pos.lon,d.lat,d.lon);
+  $('dist').textContent=rem<30?'到着':fmtD(rem);
+  $('dir').textContent=`${kind}・${dirName(br)}（${Math.round(br)}°）`+(off!=null?`・ルートから${Math.round(off)}m`:'');
+  $('needle').querySelector('svg').style.transform=`rotate(${heading!=null?br-heading:br}deg)`;
+  if(e)$('alt').textContent='今の標高 '+Math.round(e.v)+' m（'+e.src+'）';else $('alt').textContent='今の標高 取得中';
+  if(u==null&&e&&d.ele!=null){u=Math.max(0,d.ele-e.v);dw=Math.max(0,e.v-d.ele)}
+  $('updn').textContent=u!=null?`+${Math.round(u)} / −${Math.round(dw)} m`:'--';
+  const mins=kind==='直線'?walkMin(rem*1.4,u||0,dw||0,kmh):walkMin(rem,u||0,dw||0,kmh);
+  if(rem<30){$('eta').textContent='着いています';$('etasub').textContent=''}
+  else{$('eta').textContent=hm(new Date(now.getTime()+mins*6e4))+'ごろ';$('etasub').textContent='あと約'+fmtMin(mins)+(myPace()?'（自分の速さ）':paceF!==1?'（'+(paceF>1?'ゆっくりめ':'はやめ')+'の速さ）':'（一般的な速さ）')}
+  const s=startPt();
+  if(s&&s.id!==destId){let bk=dist(pos.lat,pos.lon,s.lat,s.lon),k2='直線',bu=Math.max(0,s.ele-(e?e.v:s.ele)),bd=Math.max(0,(e?e.v:s.ele)-s.ele);
+    if(r){const n=nearestOnLine(r,pos.lat,pos.lon),ns=nearestOnLine(r,s.lat,s.lon);if(ns.d<150){bk=Math.abs(ns.along-n.along)+n.d;k2='道のり';const ud=upDown(r,n.along,ns.along),fw=ns.along>=n.along;bu=fw?ud.up:ud.dn;bd=fw?ud.dn:ud.up}}
+    const bmin=walkMin(k2==='直線'?bk*1.4:bk,bu,bd,kmh);
+    $('back').textContent=fmtD(bk);$('backsub').textContent=`${k2}・戻りは約${fmtMin(bmin)}（${hm(new Date(now.getTime()+bmin*6e4))}着）`;
+  }else{$('back').textContent='--';$('backsub').textContent='登山口が目的地です'}
+  let w=0,up=0,dn=0;for(let i=1;i<track.length;i++){w+=dist(track[i-1][0],track[i-1][1],track[i][0],track[i][1]);const a=track[i-1][2],c=track[i][2];if(a!=null&&c!=null){const x=c-a;if(x>0)up+=x;else dn-=x}}
+  $('walked').textContent=track.length>1?fmtD(w):'--';
+  $('elapsed').textContent=recStart?'経過 '+fmtMin((now-recStart)/6e4)+'（'+hm(new Date(recStart))+'から）':'記録を始めると測ります';
+  const pc=myPace();$('pace').textContent=pc?pc.kmh.toFixed(1)+' km/時':'--';
+  $('climbed').textContent=track.length>1?`登り ${Math.round(up)}m / 下り ${Math.round(dn)}m`:'記録中に出ます';
+  $('coord').textContent=`北緯 ${pos.lat.toFixed(5)}　東経 ${pos.lon.toFixed(5)}`;
+  $('coord2').textContent=`${dms(pos.lat,'北緯','南緯')} ${dms(pos.lon,'東経','西経')}・精度±${Math.round(pos.acc)}m`+(e?`・標高約${Math.round(e.v)}m`:'');
+  drawLegs();drawPass();const PL=drawPlan(),dl=planDelay(PL);if(dl!=null&&Math.abs(dl)>=10){$('etasub').textContent+=dl>0?`・予定より${dl}分遅れ`:`・予定より${-dl}分早い`;if(dl>=30&&!cls){b.className='warn';b.textContent=`計画より${dl}分遅れています。下山の時刻を見直しましょう。`}}
+  { const ch=$('chip');let nx='';const r2=activeRoute();if(r2){const ls=$('legs').querySelector('.leg.next b');if(ls)nx='次：'+ls.textContent+' '+($('legs').querySelector('.leg.next .n')||{}).textContent}
+    ch.innerHTML=`${esc(d.name.split(/[（ ]/)[0])}まで ${rem<30?'到着':fmtD(rem)}・${rem<30?'':hm(new Date(now.getTime()+mins*6e4))+'着'}${nx?`<small>${esc(nx)}</small>`:''}`;ch.style.display='block'}
+  drawProfile();T.draw();
+  if(voiceOn&&!demo&&Date.now()-lastSpeak>10*6e4&&rem>=30){lastSpeak=Date.now();say(`${d.name.split(/[（ ]/)[0]}まで${kind}で${fmtD(rem).replace(' km','キロ').replace(' m','メートル')}。到着は${hm(new Date(now.getTime()+mins*6e4))}ごろです。`)}
+}
+
+// ---- GPS
+function setPos(lat,lon,acc,alt,t){
+  pos={lat,lon,acc,alt,t};
+  if(map){const ll=[lat,lon];
+    if(!meMk){meMk=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(map);accC=L.circle(ll,{radius:acc,color:'#1e88ff',weight:1,fillOpacity:.12}).addTo(map)}
+    else{meMk.setLatLng(ll);accC.setLatLng(ll).setRadius(acc)}
+    if(follow)map.setView(ll,Math.max(map.getZoom(),15))}
+  if(follow)T.center();
+}
+function onPos(p){
+  const c=p.coords;realPos=true;if(demo){demo=false;$('demo').style.display='none'}
+  setPos(c.latitude,c.longitude,c.accuracy,c.altitude,p.timestamp);
+  const g=$('gps');g.className=c.accuracy<=50?'ok':'ng';
+  g.textContent=`GPS 精度 ±${Math.round(c.accuracy)}m・${hm(new Date(p.timestamp))} 更新`+(c.accuracy>100?'（空の開けた所で精度が上がります）':'');
+  if(recording&&c.accuracy<=60){const last=track[track.length-1];
+    if(!last||dist(last[0],last[1],pos.lat,pos.lon)>=8){const e=curEle();track.push([+pos.lat.toFixed(6),+pos.lon.toFixed(6),e?Math.round(e.v):null,Date.now()]);store.set('track',track);trackLine&&trackLine.addLatLng([pos.lat,pos.lon])}}
+  fetchDem(pos.lat,pos.lon);checkPass();update();if(!mtShown){mtShown=true;renderMT()}else if(Date.now()-mtAt>20000){mtAt=Date.now();renderMT()}
+}
+function onErr(e){const g=$('gps');g.className='ng';
+  if(!/github\.io$|^localhost$/.test(location.hostname)&&location.protocol!=='file:'){g.textContent='このページではGPSが使えません（あとで使えるようにします）';if(!realPos)startDemo();return}
+  g.textContent=e.code===1?'位置情報が許可されていません。アドレスバー左のマーク → 権限 → 位置情報を「許可」にしてください。':'位置を取得できません（'+(e.message||'')+'）。空の開けた所で待ってください。';
+  if(!realPos)startDemo()}
+function startDemo(){if(demo||!activeRoute()){if(!activeRoute())setTimeout(()=>{if(!realPos)startDemo()},800);return}demo=true;$('demo').style.display='block';demoMove()}
+function demoMove(){if(!demo)return;const r=activeRoute();if(!r)return;const a=r.len*$('demoR').value/1000,p=pointAt(r,a);$('demoT').textContent=`今いる所：ルートの始めから ${fmtD(a)}（つまみで動かす・「上から」の図をタップして「ここにいる」でも合わせられます）`;follow=true;setPos(p[0],p[1],10,p[2],Date.now());update()}
+$('demoR').oninput=demoMove;
+function manualAt(lat,lon){if(realPos)return;demo=true;$('demo').style.display='block';$('demoT').textContent='今いる所：図で合わせた位置（つまみを動かすとルート上に戻ります）';follow=false;setPos(lat,lon,10,demAt2(lat,lon),Date.now());$('measure').style.display='none';update()}
+if('geolocation' in navigator){setTimeout(()=>startWatch(),0);setTimeout(()=>{if(!realPos)startDemo()},8000)}
+else onErr({code:0,message:'この端末は位置情報に対応していません'});
+
+// ---- コンパス
+function onOri(ev){let h=null;if(ev.webkitCompassHeading!=null)h=ev.webkitCompassHeading;else if(ev.absolute&&ev.alpha!=null)h=(360-ev.alpha)%360;
+  if(h!=null){heading=(h+(screen.orientation?.angle||0))%360;if(pos){const d=targetPt();$('needle').querySelector('svg').style.transform=`rotate(${bearing(pos.lat,pos.lon,d.lat,d.lon)-heading}deg)`}}}
+if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri);else addEventListener('deviceorientation',onOri);
+
+// ---- ボタン
+function recUI(){$('rec').textContent=recording?'記録を止める':(track.length?'記録を再開':'記録を始める');$('rec').classList.toggle('on',recording)}
+recUI();
+$('rec').onclick=()=>{
+  if(!recording&&track.length&&recStart&&new Date(recStart).toDateString()!==new Date().toDateString()){track=[];recStart=null;trackLine&&trackLine.setLatLngs([])}
+  recording=!recording;if(recording&&!recStart)recStart=Date.now();store.set('recording',recording);store.set('recStart',recStart);store.set('track',track);recUI();update();
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})};
+$('follow').onclick=()=>{follow=true;$('follow').classList.add('on');if(map&&pos)map.setView([pos.lat,pos.lon],16);T.center()};
+$('addpt').onclick=()=>{if(!pos){$('gps').textContent='位置がまだ取れていません';return}
+  const e=curEle(),p={id:'c'+Date.now(),name:`登録地点${custom.length+1}（${hm(new Date())}）`,lat:+pos.lat.toFixed(6),lon:+pos.lon.toFixed(6),ele:e?Math.round(e.v):null};
+  custom.push(p);store.set('custom',custom);fillDest();drawPins();T.draw();$('addpt').textContent='登録しました';setTimeout(()=>$('addpt').textContent='今の場所を登録',2500)};
+const sosText=()=>`今いる位置：北緯${pos.lat.toFixed(5)} 東経${pos.lon.toFixed(5)}（精度±${Math.round(pos.acc)}m） 地図 https://maps.gsi.go.jp/#16/${pos.lat.toFixed(5)}/${pos.lon.toFixed(5)}/`;
+$('copy').onclick=async()=>{if(!pos)return;try{await navigator.clipboard.writeText(sosText());$('copy').textContent='コピーしました'}catch(e){$('copy').textContent='座標を長押しでコピー'}setTimeout(()=>$('copy').textContent='座標をコピー',2500)};
+$('share').onclick=async()=>{if(!pos)return;try{if(navigator.share)await navigator.share({text:sosText()});else throw 0}catch(e){$('share').textContent='送れませんでした。コピーを使ってください';setTimeout(()=>$('share').textContent='メッセージで送る',2500)}};
+$('wake').onclick=async()=>{try{if(wakeLock){await wakeLock.release();wakeLock=null;return}
+  wakeLock=await navigator.wakeLock.request('screen');$('wake').classList.add('on');$('wake').textContent='画面ON中（押すと解除）';
+  wakeLock.addEventListener('release',()=>{wakeLock=null;$('wake').classList.remove('on');$('wake').textContent='画面を消さない'})}catch(e){$('wake').textContent='この開き方では使えません'}};
+function voiceUI(){$('voice').classList.toggle('on',voiceOn);$('voice').textContent=voiceOn?'音声ON（10分ごと）':'音声で知らせる'}
+voiceUI();
+$('voice').onclick=()=>{voiceOn=!voiceOn;store.set('voice',voiceOn);voiceUI();if(voiceOn){lastSpeak=0;say('音声で知らせます',true);update()}};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'){update();if($('wake').classList.contains('on')&&!wakeLock){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}}});
+
+// ---- 明るい表示（日なた用）
+function liteUI(on){document.body.classList.toggle('lite',on);$('lite').textContent=on?'☾':'☀';$('lite').setAttribute('aria-label',on?'暗い表示に切り替え':'明るい表示に切り替え')}
+liteUI(store.get('lite',false));$('lite').onclick=()=>{const on=!document.body.classList.contains('lite');store.set('lite',on);liteUI(on)};
+
+// ---- 地図の保存
+function tilesFor(b,z){const t=[],n=2**z,x0=Math.floor((b.getWest()+180)/360*n),x1=Math.floor((b.getEast()+180)/360*n),ty=lat=>Math.floor((1-Math.log(Math.tan(rad(lat))+1/Math.cos(rad(lat)))/Math.PI)/2*n);
+  for(let x=x0;x<=x1;x++)for(let y=ty(b.getNorth());y<=ty(b.getSouth());y++)t.push([z,x,y]);return t}
+$('save').onclick=async()=>{
+  if(!map){$('stat').textContent='地図が読み込めていません';return}if(!('caches' in window)){$('stat').textContent='この開き方では保存できません';return}
+  const b=map.getBounds().pad(0.3),z0=Math.max(12,map.getZoom()-2);let list=[];
+  for(let z=z0;z<=17;z++)list=list.concat(tilesFor(b,z).map(t=>['std','png',...t]));for(let z=z0;z<=16;z++)list=list.concat(tilesFor(b,z).map(t=>['hillshademap','png',...t]));
+  if(list.length>3000){$('stat').textContent='範囲が広すぎます。もう少し拡大してから押してください。';return}
+  const c=await caches.open('yamanavi-tiles');let ok=0,ng=0;
+  for(let i=0;i<list.length;i+=6){await Promise.all(list.slice(i,i+6).map(async([id,ext,z,x,y])=>{const u=`https://cyberjapandata.gsi.go.jp/xyz/${id}/${z}/${x}/${y}.${ext}`;
+    try{if(await c.match(u)){ok++;return}const r=await fetch(u,{mode:'cors'});if(r.ok){await c.put(u,r);ok++}else ng++}catch(e){ng++}}));$('stat').textContent=`保存中 ${ok+ng} / ${list.length} 枚`}
+  $('stat').textContent=`保存しました（${ok}枚${ng?`、取れなかった ${ng}枚`:''}）。圏外でもこの範囲の地図が出ます。`};
+
+if(navigator.getBattery)navigator.getBattery().then(bt=>{const f=()=>{$('batt').textContent=`電池 ${Math.round(bt.level*100)}%`+(bt.level<0.2&&!bt.charging?'（少なくなっています。画面を消して節約を）':'')};f();bt.onlevelchange=f}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+if(!/github\.io$|^localhost$/.test(location.hostname))setView('top');
+loadData();
+setInterval(update,15000);
+update();
+}
+</script>
+<script type="module">const h=self.claude?.hot;h?.snapshot?.(()=>({dest:document.getElementById('dest').value,demo:document.getElementById('demoR').value}));h?.ready?.(d=>{if(d?.demo){const r=document.getElementById('demoR');r.value=d.demo;r.dispatchEvent(new Event('input'))}})</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{
+  "version": "v2",
+  "checked_date": "2026-12-23",
+  "area": "阿蘇・高森・久住（阿蘇市・高森町・南阿蘇村・西原村・菊池市・竹田市・九重町・由布市の周り）",
+  "mountain_id_rule": "やまナビの行き先（PRESETS）のIDをそのまま山のIDにした。同じ山で登山口だけ違う行き先は、1つの山IDにまとめた。アプリにない山は、同じ書き方で新しくIDを付けた（in_app:false）。",
+  "trailhead_id_rule": "やまナビの出発点（STARTS）のIDがある登山口はそのIDを使った。ない登山口は同じ書き方で新しく付けた。",
+  "app_destination_to_mountain": {
+    "kanmuri": "kanmuri",
+    "tawara": "tawara",
+    "tawara2": "tawara",
+    "oya": "oya",
+    "oyano": "oyano",
+    "jizo": null,
+    "takadake": "takadake",
+    "nakadake": "nakadake",
+    "neko": "neko",
+    "kishima": "kishima",
+    "eboshi": "eboshi",
+    "kujusan": "kujusan",
+    "kujusan2": "kujusan",
+    "kujunaka": "kujunaka",
+    "hokke": "hokke",
+    "kura": "kura",
+    "tsumushi": "tsumushi",
+    "hase": "hase",
+    "takachiho": "takachiho",
+    "daikan": "daikan"
+  },
+  "app_start_to_trailhead": {
+    "jizo": "jizo",
+    "tetto": "tetto",
+    "senzui": "senzui",
+    "kusa": "kusa",
+    "ooto": "ooto",
+    "makinoto": "makinoto",
+    "choja": "choja",
+    "tawaratoge": "tawaratoge",
+    "kuraw": "kuraw",
+    "shimizu": "shimizu",
+    "daikanp": "daikanp"
+  },
+  "app_start_notes": {
+    "choja": "アプリの道の出発点は長者原ビジターセンターのすぐ横（約60m）。v1では山と溪谷の地図の点を使ったため、北へ約1kmずれていたのをv2で直した。",
+    "tawaratoge": "アプリの道は展望所から南へ約380m登った所（標高約840m）から始まる。",
+    "kusa": "アプリの出発点は駐車場の中（約140m東）。データベースの位置は山と溪谷の東登山口。"
+  },
+  "difficulty_rule": {
+    "初級": "環境省などが初級としている、または危険箇所の記載がない短い道",
+    "中級": "一般的な登山道。大きな岩場やロープの記載はないが、距離や登りがある",
+    "上級": "岩場・ロープ・崩れやすい所・健脚向きなどの記載がある",
+    "null": "公式の案内も信頼できる記録も見つからず、決められなかった"
+  },
+  "null_rule": "確かめられなかった数値や設備は null または「不明」。推測では埋めていない。",
+  "estimated_time_rule": "片道の分。環境省・九州森林管理局・旅行メディアに書かれた時間だけを入れ、ない所は null。",
+  "elevation_rule": "国土地理院の標高API（1mか5mのレーザ測量）で、データベースの位置の標高を読んだ。",
+  "counts": {
+    "trailheads": 28,
+    "with_location": 21
+  },
+  "status": {
+    "ooto": [
+      "closed",
+      "大戸尾根ルートは県が通行不可"
+    ],
+    "hinoo": [
+      "closed",
+      "日ノ尾尾根ルートは県が通行不可"
+    ],
+    "sanjo": [
+      "closed",
+      "中岳・高岳へ登れる道は今は通行不可"
+    ],
+    "ichibanmizu": [
+      "closed",
+      "2026年7月の大雨で閉鎖中"
+    ],
+    "kyokushi": [
+      "caution",
+      "施設が休館中（屋外トイレは使える）"
+    ],
+    "imamizu": [
+      "caution",
+      "今水〜柳ヶ水の道が2027年3月まで通行止め"
+    ],
+    "oike": [
+      "caution",
+      "前岳〜高塚間で崩落"
+    ],
+    "hakoishi": [
+      "caution",
+      "道の状態が未確認・国道265号に工事の表示"
+    ],
+    "tsurui": [
+      "caution",
+      "道の状態が未確認"
+    ]
+  },
+  "status_rule": "closed＝この登山口から目的の山へ登れる道が今は通れない。caution＝使えるが、出かける前に確かめたいことがある。書いていない登山口は特別な注意なし（ただし、どこも冬は凍結に注意）。",
+  "changes": [
+    "v2（2026年12月23日）：長者原の位置を、長者原ビジターセンター（33.118956, 131.230432、標高1029.6m）に直した。"
+  ]
+}
