@@ -5,7 +5,8 @@ const IN={"ic": {"kumamoto": ["熊本IC", 32.834315, 130.780229], "mashiki": ["�
 function dec(s){let i=0,la=0,lo=0,o=[];while(i<s.length){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);la+=(r&1)?~(r>>1):r>>1;sh=0;r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lo+=(r&1)?~(r>>1):r>>1;o.push([la/1e5,lo/1e5])}return o}
 const W=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const res={};
-for(const [id,name,la,lo,cands] of IN.th){let best=null;
+const QP=new URLSearchParams(location.search),FROM=QP.get('from'),ONLY=(QP.get('ids')||'').split(',').filter(Boolean);
+for(let [id,name,la,lo,cands] of IN.th){if(ONLY.length&&!ONLY.includes(id))continue;if(FROM)cands=[FROM];let best=null;
  for(const c of cands){const ic=IN.ic[c];await W(1100);
   try{const u=`https://router.project-osrm.org/route/v1/driving/${ic[2]},${ic[1]};${lo},${la}?overview=simplified&geometries=polyline&steps=true`;
    const j=await (await fetch(u)).json();const r=j.routes[0];
@@ -14,6 +15,6 @@ for(const [id,name,la,lo,cands] of IN.th){let best=null;
  const r=best.r,st=r.legs[0].steps;const seg=[];
  for(const s of st){const nm=(s.ref?s.ref+(s.name?'／'+s.name:''):s.name)||'（名前のない道）';const last=seg[seg.length-1];
   if(last&&last.n===nm)last.d+=s.distance;else seg.push({n:nm,d:s.distance,m:s.maneuver.type+(s.maneuver.modifier?':'+s.maneuver.modifier:'')})}
- res[id]={ic:best.c,km:+(r.distance/1000).toFixed(1),min:Math.round(r.duration/60),seg:seg.map(x=>[x.n,Math.round(x.d),x.m]),g:r.geometry,end:st[st.length-1].maneuver.location}}
+ res[id]={ic:best.c,km:+(r.distance/1000).toFixed(1),min:Math.round(r.duration/60),seg:seg.map(x=>[x.n,Math.round(x.d),x.m]),g:FROM?'':r.geometry,end:st[st.length-1].maneuver.location}}
 document.getElementById('out').textContent=JSON.stringify(res)})();
 </script>
