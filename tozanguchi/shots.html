@@ -26,7 +26,7 @@ for(const id of ids){const t=IN.th.find(x=>x[0]===id);if(!t)continue;const [_,na
  if(line){L.polyline(line,{color:'#fff',weight:9,opacity:.9}).addTo(m);L.polyline(line,{color:'#e65100',weight:5}).addTo(m)}
  L.circleMarker([la,lo],{radius:9,color:'#fff',weight:3,fillColor:'#d32f2f',fillOpacity:1}).addTo(m);
  if(mode==='wide'){L.circleMarker([ic[1],ic[2]],{radius:8,color:'#fff',weight:3,fillColor:'#1565c0',fillOpacity:1}).addTo(m);
-  const b=L.latLngBounds(line||[[la,lo],[ic[1],ic[2]]]);m.fitBounds(b,{padding:[50,50]});lab([ic[1],ic[2]],ic[0],'ic').addTo(m);lab([la,lo],name.split('（')[0],'th').addTo(m)}
+  const b=L.latLngBounds(line||[[la,lo],[ic[1],ic[2]]]);m.fitBounds(b,{paddingTopLeft:[60,50],paddingBottomRight:[210,60]});lab([ic[1],ic[2]],ic[0],'ic').addTo(m);lab([la,lo],name.split('（')[0],'th').addTo(m)}
  else if(mode==='near'){m.setView([la,lo],15);lab([la,lo],name.split('（')[0],'th').addTo(m)}
  else{m.setView([la,lo],17);lab([la,lo],name.split('（')[0],'th').addTo(m)}
  n++;document.getElementById('st').textContent='描いた数 '+n}
