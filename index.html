@@ -29,6 +29,9 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(
 #course label span{display:block;margin:0 0 2px 2px}
 #course select{min-height:38px;font-size:14px;width:100%;padding:0 6px}
 .seg{grid-column:1/-1;display:flex;gap:6px}.seg button{flex:1;min-height:38px;font-size:14px}
+#locbox{padding:4px 12px 6px}#locbox .lm{display:flex;gap:6px}#locbox .lm button{flex:1;min-height:42px;font-size:14px}
+#locbox .lm button[aria-pressed=true]{background:var(--ok);color:#111;border-color:var(--ok);font-weight:800}
+#locNow{width:100%;margin-top:6px;min-height:46px;font-weight:700}#locNote{margin:6px 0 0}
 .seg button[aria-pressed=true]{background:var(--ok);color:#111;border-color:var(--ok);font-weight:800}
 #unv{display:none;margin:8px 10px 0;padding:8px 10px;border-radius:10px;font-size:13px!important;background:#3a2a10;color:#ffd98a;font-size:14px}
 body.lite #unv{background:#fff3d6;color:#6a4500}
@@ -115,6 +118,12 @@ ul.note{padding-left:1.2em}
   <div id="vbtn"><button id="follow" aria-label="現在地に戻す">◎</button><button id="ve" hidden>高さ×1.5</button><button id="north" hidden aria-label="北を上にする">北</button></div>
 </div>
 <div id="unv" role="note"></div>
+<div id="locbox">
+  <p class="note" style="margin:0 0 4px;font-weight:700">位置情報の使い方</p>
+  <div class="lm" role="group" aria-label="位置情報の使い方"><button id="lmOff">使わない</button><button id="lmOnce">一度だけ</button><button id="lmTrack">ずっと記録</button></div>
+  <button id="locNow">今の場所を調べる（1回だけ）</button>
+  <p class="note" id="locNote"></p>
+</div>
 <div id="gps">位置情報を待っています…</div>
 <div id="demo"><p id="demoT">今いる所を合わせてください：つまみでルート上を動かすか、「上から」の図をタップして「ここにいる」を押します。</p><input id="demoR" type="range" min="0" max="1000" value="350" aria-label="試しの位置"></div>
 <div class="grid">
@@ -127,6 +136,7 @@ ul.note{padding-left:1.2em}
   <div class="c"><small>登山口まで</small><b id="back">--</b><i id="backsub"></i></div>
   <div class="c"><small id="tlabel">下山開始の目安まで</small><b id="tleft">--</b><i id="sunset">日の入り --</i></div>
   <div class="c"><small>歩いた距離</small><b id="walked">--</b><i id="elapsed">記録を始めると測ります</i></div>
+  <div class="c"><small>消費カロリーの目安</small><b id="kcal">--</b><i id="kcalsub">「ずっと記録」で出ます</i></div>
   <div class="c"><small>ペース</small><b id="pace">--</b><i id="climbed">登り -- / 下り --</i></div>
 </div>
 <h2>この先の地点</h2>
@@ -233,7 +243,9 @@ ul.note{padding-left:1.2em}
 <details>
   <summary>使い方と注意</summary>
   <ul class="note">
-    <li>ホーム画面に追加すると、次からアイコンをタップするだけで開けます（Chromeの︙メニュー →「ホーム画面に追加」）。</li>
+    <li>位置情報の使い方は3つから選べます。「使わない」は位置を一切調べません。「一度だけ」はボタンを押したときに1回だけ調べ、そのあとは調べません。「ずっと記録」は位置を調べ続けて歩いた道を記録し、歩いた距離・時間・登り下り・消費カロリーの目安を出します。どの場合も、位置はこのスマホの中だけで使い、どこにも送りません。</li>
+     <li>消費カロリーの目安は、鹿屋体育大学の山本正嘉さんの式で出します：（1.8×歩いた時間＋0.3×歩いた距離km＋10×登りkm＋0.6×下りkm）×（体重＋荷物の重さkg）。体重と荷物は計画表で変えられます（はじめは60kgと5kg）。休憩の時間も含むので、実際より少し多めに出ることがあります。</li>
+     <li>ホーム画面に追加すると、次からアイコンをタップするだけで開けます（Chromeの︙メニュー →「ホーム画面に追加」）。</li>
     <li>冠ヶ岳・俵山・大矢岳・大矢野岳は、地理院地図の登山道から作ったルートで道のりを出します。3Dと上からの図、断面図も同じデータです。</li>
     <li>到着の目安は、記録中は自分の歩く速さ、それ以外は平地4.5km/時、登り毎時400m、下り毎時800mで計算します（休憩は含みません）。この道の過去の記録では、地蔵峠から山頂まで約1時間〜1時間40分です。</li>
     <li>「持ち物チェック」は、季節（今の月から）と山に合わせて、必ず持つ物とあると便利な物を出します。チェックはその日だけ残り、「外す」で持っていかない物を消せます。山頂付近の気温の目安も出せます。日の入りや下山時刻のお知らせは出しません（時刻は上の数字と計画表で見られます）。</li>
@@ -242,12 +254,12 @@ ul.note{padding-left:1.2em}
     <li>登山口の上からの写真は国土地理院の空中写真、山の写真はWikimedia Commonsで自由に使えるものを、作者名とライセンスを付けて載せています。</li>
     <li>地図と標高は国土地理院のデータです。記録はこのスマホの中だけに残り、どこにも送りません。</li>
   </ul>
-  <p class="note">やまナビ v10.1</p>
+  <p class="note">やまナビ v11</p>
 </details>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-const VER='v10.1';
+const VER='v11';
 // ---- 目的地（座標・標高・登山道は国土地理院の地理院地図と標高タイルから作ったデータ）
 const PRESETS=[
   {id:'kanmuri',name:'冠ヶ岳 山頂（1154m）',lat:32.808081,lon:130.976245,ele:1154,leaveBy:'14:00'},
@@ -303,6 +315,7 @@ const COURSES={
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('yamanavi.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('yamanavi.'+k,JSON.stringify(v))}catch(e){}}};
+let locMode=store.get('locMode','once'),onceAt=null;
 let custom=store.get('custom',[]),track=store.get('track',[]),recording=store.get('recording',false),recStart=store.get('recStart',null);
 let phase=store.get('phase','go'),sel=store.get('sel',{}),paceF=store.get('paceF',1),restH=store.get('restH',0),arrivedAt=null,
     destId=store.get('dest','kanmuri'),userRoute=store.get('userRoute',null),leaveBy=store.get('leaveBy',''),voiceOn=store.get('voice',false);
@@ -964,14 +977,37 @@ $('gpx_out').onclick=()=>{if(track.length<2){$('gpx_out').textContent='まだ軌
   try{const b=new Blob([txt],{type:'application/gpx+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){$('gpx_out').textContent='保存できませんでした'}};
 let dlApi=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dlApi=x}).catch(()=>{})}catch(e){}
 // 記録のまとめ（下山しましたの文にも入れる）
+function trackKcal(w,up,dn){if(track.length<2)return null;const hr=(track[track.length-1][3]-track[0][3])/3.6e6,wt=+$('pWt').value||60,pk=+$('pPack').value||0;
+  const cc=1.8*hr+0.3*w/1000+10*up/1000+0.6*dn/1000;return{kcal:Math.round(cc*(wt+pk)/10)*10,wt,pk}}
 function trackSummary(){if(track.length<2)return '';let w=0,up=0,dn=0;for(let i=1;i<track.length;i++){w+=dist(track[i-1][0],track[i-1][1],track[i][0],track[i][1]);const a=track[i-1][2],c=track[i][2];if(a!=null&&c!=null){const x=c-a;if(x>0)up+=x;else dn-=x}}
-  const min=(track[track.length-1][3]-track[0][3])/6e4;return `歩いた距離 ${fmtD(w)}、時間 ${fmtMin(min)}、登り ${Math.round(up)}m・下り ${Math.round(dn)}m`}
+  const min=(track[track.length-1][3]-track[0][3])/6e4,k=trackKcal(w,up,dn);return `歩いた距離 ${fmtD(w)}、時間 ${fmtMin(min)}、登り ${Math.round(up)}m・下り ${Math.round(dn)}m`+(k?`、消費カロリーの目安 約${k.kcal}kcal`:'')}
 // 電池の節約：GPSの更新をゆるめる
 let ecoOn=store.get('eco',false),watchId=null;
-function startWatch(){if(!('geolocation' in navigator))return;if(watchId!=null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(onPos,onErr,ecoOn?{enableHighAccuracy:false,maximumAge:60000,timeout:60000}:{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
-  $('eco').textContent=ecoOn?'電池の節約中（押すと戻す）':'電池を節約';$('eco').classList.toggle('on',ecoOn)}
-$('eco').onclick=()=>{ecoOn=!ecoOn;store.set('eco',ecoOn);startWatch()};
+function ecoUI(){$('eco').textContent=ecoOn?'電池の節約中（押すと戻す）':'電池を節約';$('eco').classList.toggle('on',ecoOn)}
+function startWatch(){ecoUI();if(!('geolocation' in navigator))return;if(watchId!=null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,ecoOn?{enableHighAccuracy:false,maximumAge:60000,timeout:60000}:{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+function stopWatch(){if(watchId!=null&&'geolocation' in navigator)navigator.geolocation.clearWatch(watchId);watchId=null}
+$('eco').onclick=()=>{ecoOn=!ecoOn;store.set('eco',ecoOn);if(locMode==='track')startWatch();else ecoUI()};
+// 位置情報の使い方：使わない／一度だけ／ずっと記録
+const LOCNOTE={off:'位置情報は使いません。地図・計画表・持ち物は使えます。今いる所は、下のつまみか「上から」の図で合わせます。',
+  once:'ボタンを押したときだけ、1回位置を調べます。そのあとは調べません。位置はこのスマホの中だけで使い、どこにも送りません。',
+  track:'位置を調べ続けて、歩いた道を記録します。歩いた距離・時間・登り下り・消費カロリーの目安が出ます。電池を多く使います。記録はこのスマホの中だけに残ります。'};
+function locUI(){[['lmOff','off'],['lmOnce','once'],['lmTrack','track']].forEach(([id,m])=>$(id).setAttribute('aria-pressed',locMode===m));
+  $('locNow').style.display=locMode==='once'?'':'none';$('locNow').textContent=onceAt?'もう一度調べる（1回だけ）':'今の場所を調べる（1回だけ）';
+  $('locNote').textContent=LOCNOTE[locMode]+(locMode==='once'&&onceAt?` 今は ${hm(new Date(onceAt))} に調べた位置で計算しています。動いたら、もう一度押してください。`:'')}
+function setRec(on){if(on&&track.length&&recStart&&new Date(recStart).toDateString()!==new Date().toDateString()){track=[];recStart=null;trackLine&&trackLine.setLatLngs([])}
+  recording=on;if(recording&&!recStart)recStart=Date.now();store.set('recording',recording);store.set('recStart',recStart);store.set('track',track);recUI()}
+function setLocMode(m){const was=locMode;locMode=m;store.set('locMode',m);stopWatch();
+  if(m==='track'){startWatch();if(!recording)setRec(true)}
+  else{if(recording)setRec(false)}
+  if(m==='off'&&realPos){realPos=false;onceAt=null;$('gps').className='';$('gps').textContent='位置情報は使っていません';startDemo()}
+  if(m==='once'&&was!=='once'&&!onceAt&&realPos){onceAt=pos&&pos.t||Date.now()}
+  if(!realPos){$('gps').className='';$('gps').textContent=m==='off'?'位置情報は使っていません':m==='once'?'位置は、ボタンを押したときだけ調べます':'位置情報を待っています…'}
+  locUI();update()}
+$('lmOff').onclick=()=>setLocMode('off');$('lmOnce').onclick=()=>setLocMode('once');$('lmTrack').onclick=()=>setLocMode('track');
+$('locNow').onclick=()=>{if(!('geolocation' in navigator)){onErr({code:0,message:'この端末は位置情報に対応していません'});return}
+  $('locNow').textContent='調べています…';$('locNow').disabled=true;
+  navigator.geolocation.getCurrentPosition(p=>{$('locNow').disabled=false;onceAt=p.timestamp||Date.now();onPos(p);locUI()},e=>{$('locNow').disabled=false;locUI();onErr(e)},{enableHighAccuracy:true,timeout:30000,maximumAge:0})};
 // 予定と比べた遅れ
 function planDelay(P){
   if(!P||!pos||userRoute||!plan.set)return null;const now=Date.now();if(now<P.t0||now>P.end+3*36e5)return null;
@@ -1041,6 +1077,7 @@ function update(){
   $('elapsed').textContent=recStart?'経過 '+fmtMin((now-recStart)/6e4)+'（'+hm(new Date(recStart))+'から）':'記録を始めると測ります';
   const pc=myPace();$('pace').textContent=pc?pc.kmh.toFixed(1)+' km/時':'--';
   $('climbed').textContent=track.length>1?`登り ${Math.round(up)}m / 下り ${Math.round(dn)}m`:'記録中に出ます';
+  {const k=trackKcal(w,up,dn);$('kcal').textContent=k?`約${k.kcal} kcal`:'--';$('kcalsub').textContent=k?`体重${k.wt}kg＋荷物${k.pk}kgで計算（計画表で変更）`:(locMode==='track'?'歩き始めると出ます':'「ずっと記録」で出ます')}
   $('coord').textContent=`北緯 ${pos.lat.toFixed(5)}　東経 ${pos.lon.toFixed(5)}`;
   $('coord2').textContent=`${dms(pos.lat,'北緯','南緯')} ${dms(pos.lon,'東経','西経')}・精度±${Math.round(pos.acc)}m`+(e?`・標高約${Math.round(e.v)}m`:'');
   drawLegs();drawPass();const PL=drawPlan(),dl=planDelay(PL);if(dl!=null&&Math.abs(dl)>=10){$('etasub').textContent+=dl>0?`・予定より${dl}分遅れ`:`・予定より${-dl}分早い`;if(dl>=30&&!cls){b.className='warn';b.textContent=`計画より${dl}分遅れています。下山の時刻を見直しましょう。`}}
@@ -1063,7 +1100,7 @@ function onPos(p){
   const c=p.coords;realPos=true;if(demo){demo=false;$('demo').style.display='none'}
   setPos(c.latitude,c.longitude,c.accuracy,c.altitude,p.timestamp);
   const g=$('gps');g.className=c.accuracy<=50?'ok':'ng';
-  g.textContent=`GPS 精度 ±${Math.round(c.accuracy)}m・${hm(new Date(p.timestamp))} 更新`+(c.accuracy>100?'（空の開けた所で精度が上がります）':'');
+  g.textContent=`GPS 精度 ±${Math.round(c.accuracy)}m・${hm(new Date(p.timestamp))} `+(locMode==='once'?'に1回だけ調べた位置':'更新')+(c.accuracy>100?'（空の開けた所で精度が上がります）':'');
   if(recording&&c.accuracy<=60){const last=track[track.length-1];
     if(!last||dist(last[0],last[1],pos.lat,pos.lon)>=8){const e=curEle();track.push([+pos.lat.toFixed(6),+pos.lon.toFixed(6),e?Math.round(e.v):null,Date.now()]);store.set('track',track);trackLine&&trackLine.addLatLng([pos.lat,pos.lon])}}
   fetchDem(pos.lat,pos.lon);checkPass();update();if(!mtShown){mtShown=true;renderMT()}else if(Date.now()-mtAt>20000){mtAt=Date.now();renderMT()}
@@ -1076,8 +1113,10 @@ function startDemo(){if(demo||!activeRoute()){if(!activeRoute())setTimeout(()=>{
 function demoMove(){if(!demo)return;const r=activeRoute();if(!r)return;const a=r.len*$('demoR').value/1000,p=pointAt(r,a);$('demoT').textContent=`今いる所：ルートの始めから ${fmtD(a)}（つまみで動かす・「上から」の図をタップして「ここにいる」でも合わせられます）`;follow=true;setPos(p[0],p[1],10,p[2],Date.now());update()}
 $('demoR').oninput=demoMove;
 function manualAt(lat,lon){if(realPos)return;demo=true;$('demo').style.display='block';$('demoT').textContent='今いる所：図で合わせた位置（つまみを動かすとルート上に戻ります）';follow=false;setPos(lat,lon,10,demAt2(lat,lon),Date.now());$('measure').style.display='none';update()}
-if('geolocation' in navigator){setTimeout(()=>startWatch(),0);setTimeout(()=>{if(!realPos)startDemo()},8000)}
-else onErr({code:0,message:'この端末は位置情報に対応していません'});
+locUI();ecoUI();
+if(!('geolocation' in navigator))onErr({code:0,message:'この端末は位置情報に対応していません'});
+else if(locMode==='track'){setTimeout(()=>startWatch(),0);setTimeout(()=>{if(!realPos)startDemo()},8000)}
+else{if(recording)setRec(false);$('gps').textContent=locMode==='off'?'位置情報は使っていません':'位置は、ボタンを押したときだけ調べます';setTimeout(()=>{if(!realPos)startDemo()},300)}
 
 // ---- コンパス
 function onOri(ev){let h=null;if(ev.webkitCompassHeading!=null)h=ev.webkitCompassHeading;else if(ev.absolute&&ev.alpha!=null)h=(360-ev.alpha)%360;
@@ -1088,8 +1127,7 @@ if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationab
 function recUI(){$('rec').textContent=recording?'記録を止める':(track.length?'記録を再開':'記録を始める');$('rec').classList.toggle('on',recording)}
 recUI();
 $('rec').onclick=()=>{
-  if(!recording&&track.length&&recStart&&new Date(recStart).toDateString()!==new Date().toDateString()){track=[];recStart=null;trackLine&&trackLine.setLatLngs([])}
-  recording=!recording;if(recording&&!recStart)recStart=Date.now();store.set('recording',recording);store.set('recStart',recStart);store.set('track',track);recUI();update();
+  if(!recording&&locMode!=='track'){setLocMode('track')}else{setRec(!recording);update()}
   if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})};
 $('follow').onclick=()=>{follow=true;$('follow').classList.add('on');if(map&&pos)map.setView([pos.lat,pos.lon],16);T.center()};
 $('addpt').onclick=()=>{if(!pos){$('gps').textContent='位置がまだ取れていません';return}
