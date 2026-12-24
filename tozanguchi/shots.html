@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>地図の画面写真</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{margin:0;background:#fff}#g{display:grid;grid-template-columns:repeat(3,640px);grid-auto-rows:490px;gap:0}
+.cell{position:relative;width:640px;height:490px;overflow:hidden}.m{width:640px;height:490px}
+.lb{background:#fff;border:2px solid #222;border-radius:6px;padding:2px 6px;font:700 15px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0005}
+.lb.th{background:#d32f2f;color:#fff;border-color:#fff}.lb.ic{background:#1565c0;color:#fff;border-color:#fff}
+.leaflet-control-attribution{font-size:12px!important}#st{position:fixed;left:0;bottom:0;background:#ff0;font:12px monospace}</style>
+<div id="g"></div><div id="st">準備中</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const IN={"ic": {"kumamoto": ["熊本IC", 32.834315, 130.780229], "mashiki": ["益城熊本空港IC", 32.792503, 130.790712], "ueki": ["植木IC", 32.933081, 130.696287], "kokonoe": ["九重IC", 33.232129, 131.205956], "taketa": ["竹田IC", 32.978026, 131.394651]}, "th": [["jizo", "地蔵峠", 32.799129, 130.995072, "mashiki"], ["tetto", "鉄塔下の駐車スペース", 32.796203, 130.979872, "mashiki"], ["tawaratoge", "俵山峠展望所（俵山峠園地）", 32.854403, 130.982537, "mashiki"], ["moenosato", "俵山交流館 萌の里", 32.842313, 130.938642, "mashiki"], ["senzui", "仙酔峡", 32.898691, 131.102423, "kumamoto"], ["kusa", "草千里駐車場（東登山口）", 32.885606, 131.051917, "kumamoto"], ["sanjo", "阿蘇山上ターミナル（阿蘇山上駐車場）", 32.879988, 131.074491, "kumamoto"], ["ooto", "大戸尾根登山口", 32.886903, 131.166973, "kumamoto"], ["tsurui", "釣井尾根登山口", 32.903522, 131.148823, "kumamoto"], ["hakoishi", "箱石峠（箱石尾根登山口）", 32.90651, 131.154489, "kumamoto"], ["hinoo", "日ノ尾峠", 32.886185, 131.131053, "kumamoto"], ["shimizu", "清水峠", 32.790558, 131.085563, "mashiki"], ["kuraw", "鞍岳 西の尾根の下（旭志方面）", 32.951388, 130.913944, "kumamoto"], ["daikanp", "大観峰 遊歩道の下", 32.999954, 131.064835, "kumamoto"], ["makinoto", "牧ノ戸峠", 33.096212, 131.208749, "kokonoe"], ["choja", "長者原（九重登山口）", 33.118956, 131.230432, "kokonoe"], ["akagawa", "赤川登山口", 33.065585, 131.231554, "taketa"], ["sozu", "沢水（本山登山口・沢水展望台）", 33.063631, 131.263531, "taketa"], ["gakurokuji", "岳麓寺登山口（大船山）", 33.073983, 131.316041, "taketa"], ["imamizu", "今水登山口", 33.090745, 131.316703, "taketa"], ["oike", "男池園地", 33.12498, 131.292751, "kokonoe"], ["yoshibu", "吉部登山口", 33.131874, 131.255656, "kokonoe"]]};
+const q=new URLSearchParams(location.search),mode=q.get('mode')||'wide',ids=(q.get('ids')||'').split(',').filter(Boolean);
+function dec(s){let i=0,la=0,lo=0,o=[];while(i<s.length){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);la+=(r&1)?~(r>>1):r>>1;sh=0;r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);lo+=(r&1)?~(r>>1):r>>1;o.push([la/1e5,lo/1e5])}return o}
+const W=ms=>new Promise(r=>setTimeout(r,ms));
+const lab=(ll,t,c,dir)=>L.marker(ll,{icon:L.divIcon({className:'',html:`<span class="lb ${c}">${t}</span>`,iconSize:null,iconAnchor:dir==='l'?[-10,12]:[0,-8]})});
+(async()=>{let n=0;
+for(const id of ids){const t=IN.th.find(x=>x[0]===id);if(!t)continue;const [_,name,la,lo,icK]=t,ic=IN.ic[icK];
+ const c=document.createElement('div');c.className='cell';c.innerHTML='<div class="m"></div>';document.getElementById('g').appendChild(c);
+ const air=mode==='air';
+ const m=L.map(c.firstChild,{zoomControl:false,attributionControl:true,fadeAnimation:false,zoomAnimation:false});
+ m.attributionControl.setPrefix('');
+ L.tileLayer(air?'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg':'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:air?'地理院タイル（全国最新写真）':'地理院タイル（標準地図）'}).addTo(m);
+ L.control.scale({imperial:false,position:'bottomleft'}).addTo(m);
+ let line=null;
+ if(mode!=='air'){await W(1100);try{const u=`https://router.project-osrm.org/route/v1/driving/${ic[2]},${ic[1]};${lo},${la}?overview=full&geometries=polyline`;const j=await (await fetch(u)).json();line=dec(j.routes[0].geometry)}catch(e){}}
+ if(line){L.polyline(line,{color:'#fff',weight:9,opacity:.9}).addTo(m);L.polyline(line,{color:'#e65100',weight:5}).addTo(m)}
+ L.circleMarker([la,lo],{radius:9,color:'#fff',weight:3,fillColor:'#d32f2f',fillOpacity:1}).addTo(m);
+ if(mode==='wide'){L.circleMarker([ic[1],ic[2]],{radius:8,color:'#fff',weight:3,fillColor:'#1565c0',fillOpacity:1}).addTo(m);
+  const b=L.latLngBounds(line||[[la,lo],[ic[1],ic[2]]]);m.fitBounds(b,{padding:[50,50]});lab([ic[1],ic[2]],ic[0],'ic').addTo(m);lab([la,lo],name.split('（')[0],'th').addTo(m)}
+ else if(mode==='near'){m.setView([la,lo],15);lab([la,lo],name.split('（')[0],'th').addTo(m)}
+ else{m.setView([la,lo],17);lab([la,lo],name.split('（')[0],'th').addTo(m)}
+ n++;document.getElementById('st').textContent='描いた数 '+n}
+await W(4000);document.getElementById('st').textContent='できた '+n;document.getElementById('st').style.background='#0f0'})();
+</script>
