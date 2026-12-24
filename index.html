@@ -125,7 +125,7 @@ ul.note{padding-left:1.2em}
   <p class="note" id="locNote"></p>
 </div>
 <div id="gps">位置情報を待っています…</div>
-<div id="demo"><p id="demoT">今いる所を合わせてください：つまみでルート上を動かすか、「上から」の図をタップして「ここにいる」を押します。</p><input id="demoR" type="range" min="0" max="1000" value="350" aria-label="試しの位置"></div>
+<div id="demo"><p id="demoT">位置情報を使わないときは、今いる所をつまみで動かすか、「上から」の図をタップして「ここにいる」を押して決めます。</p><input id="demoR" type="range" min="0" max="1000" value="350" aria-label="試しの位置"></div>
 <div class="grid">
   <div class="c hero">
     <div id="needle" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 L28 30 L20 25 L12 30 Z" fill="#ff7a3d" stroke="#fff" stroke-width="1.5"/></svg></div>
@@ -254,12 +254,12 @@ ul.note{padding-left:1.2em}
     <li>登山口の上からの写真は国土地理院の空中写真、山の写真はWikimedia Commonsで自由に使えるものを、作者名とライセンスを付けて載せています。</li>
     <li>地図と標高は国土地理院のデータです。記録はこのスマホの中だけに残り、どこにも送りません。</li>
   </ul>
-  <p class="note">やまナビ v11</p>
+  <p class="note">やまナビ v11.1</p>
 </details>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-const VER='v11';
+const VER='v11.1';
 // ---- 目的地（座標・標高・登山道は国土地理院の地理院地図と標高タイルから作ったデータ）
 const PRESETS=[
   {id:'kanmuri',name:'冠ヶ岳 山頂（1154m）',lat:32.808081,lon:130.976245,ele:1154,leaveBy:'14:00'},
@@ -529,7 +529,7 @@ const T=(()=>{
     if(!WPTS.some(w=>dist(w.lat,w.lon,d.lat,d.lon)<40))pts.push({n:d.name.split(/[（ ]/)[0],px:toPx(d.lat,d.lon),c:'#ff4d1a',big:1,pri:3});
     custom.forEach(p=>pts.push({n:p.name.split('（')[0],px:toPx(p.lat,p.lon),c:'#8a5cf6',pri:1}));
     const boxes=[],hit=(x,y,w,hh)=>boxes.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+hh>b[1]);
-    if(pos){const q=f(toPx(pos.lat,pos.lon)),lw=ctx.measureText(demo?'今ここ（手で合わせた）':'今ここ').width+10;boxes.push([q[0]-12,q[1]-12,24,24],[q[0]-lw/2,q[1]+13,lw,19])}
+    if(pos){const q=f(toPx(pos.lat,pos.lon)),lw=ctx.measureText('今ここ').width+10;boxes.push([q[0]-12,q[1]-12,24,24],[q[0]-lw/2,q[1]+13,lw,19])}
     pts.sort((a,b)=>(b.pri||0)-(a.pri||0));
     for(const p of pts){const q=f(p.px);if(q[0]<-20||q[1]<-20||q[0]>cw+20||q[1]>ch+20)continue;ctx.beginPath();ctx.arc(q[0],q[1],p.big?7:4.5,0,7);ctx.fillStyle=p.c;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
       if(!p.n)continue;const w=ctx.measureText(p.n).width+10;
@@ -538,7 +538,7 @@ const T=(()=>{
       ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect?ctx.roundRect(c[0],c[1],w,20,6):ctx.rect(c[0],c[1],w,20);ctx.fill();ctx.fillStyle='#18231b';ctx.fillText(p.n,c[0]+5,c[1]+10)}
     if(cursor){const q=f(toPx(cursor[0],cursor[1]));ctx.beginPath();ctx.arc(q[0],q[1],8,0,7);ctx.fillStyle='#ffd400';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.stroke()}
     if(pos){const q=f(toPx(pos.lat,pos.lon));ctx.beginPath();ctx.arc(q[0],q[1],10,0,7);ctx.fillStyle='#1e88ff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
-      ctx.fillStyle='#1e88ff';ctx.font='800 13px system-ui';const t=demo?'今ここ（手で合わせた）':'今ここ',w=ctx.measureText(t).width+10;ctx.fillStyle='#fff';ctx.fillRect(q[0]-w/2,q[1]+13,w,19);ctx.fillStyle='#0b4ea8';ctx.textAlign='center';ctx.fillText(t,q[0],q[1]+23);ctx.textAlign='start'}
+      ctx.fillStyle='#1e88ff';ctx.font='800 13px system-ui';const t='今ここ',w=ctx.measureText(t).width+10;ctx.fillStyle='#fff';ctx.fillRect(q[0]-w/2,q[1]+13,w,19);ctx.fillStyle='#0b4ea8';ctx.textAlign='center';ctx.fillText(t,q[0],q[1]+23);ctx.textAlign='start'}
   }
   function draw3(){const k=busy?2:1,cc=colors(k),ni=cc.ni,nj=cc.nj;ctx.fillStyle='#cfdbe6';ctx.fillRect(0,0,cw,ch);
     const vi=ni+1,vj=nj+1,SX=new Float32Array(vi*vj),SY=new Float32Array(vi*vj);
@@ -1110,9 +1110,9 @@ function onErr(e){const g=$('gps');g.className='ng';
   g.textContent=e.code===1?'位置情報が許可されていません。アドレスバー左のマーク → 権限 → 位置情報を「許可」にしてください。':'位置を取得できません（'+(e.message||'')+'）。空の開けた所で待ってください。';
   if(!realPos)startDemo()}
 function startDemo(){if(demo||!activeRoute()){if(!activeRoute())setTimeout(()=>{if(!realPos)startDemo()},800);return}demo=true;$('demo').style.display='block';demoMove()}
-function demoMove(){if(!demo)return;const r=activeRoute();if(!r)return;const a=r.len*$('demoR').value/1000,p=pointAt(r,a);$('demoT').textContent=`今いる所：ルートの始めから ${fmtD(a)}（つまみで動かす・「上から」の図をタップして「ここにいる」でも合わせられます）`;follow=true;setPos(p[0],p[1],10,p[2],Date.now());update()}
+function demoMove(){if(!demo)return;const r=activeRoute();if(!r)return;const a=r.len*$('demoR').value/1000,p=pointAt(r,a);$('demoT').textContent=`今いる所：ルートの始めから ${fmtD(a)}（つまみで動かせます。「上から」の図をタップして「ここにいる」を押しても決められます）`;follow=true;setPos(p[0],p[1],10,p[2],Date.now());update()}
 $('demoR').oninput=demoMove;
-function manualAt(lat,lon){if(realPos)return;demo=true;$('demo').style.display='block';$('demoT').textContent='今いる所：図で合わせた位置（つまみを動かすとルート上に戻ります）';follow=false;setPos(lat,lon,10,demAt2(lat,lon),Date.now());$('measure').style.display='none';update()}
+function manualAt(lat,lon){if(realPos)return;demo=true;$('demo').style.display='block';$('demoT').textContent='今いる所：「上から」の図で選んだ場所（つまみを動かすとルート上に戻ります）';follow=false;setPos(lat,lon,10,demAt2(lat,lon),Date.now());$('measure').style.display='none';update()}
 locUI();ecoUI();
 if(!('geolocation' in navigator))onErr({code:0,message:'この端末は位置情報に対応していません'});
 else if(locMode==='track'){setTimeout(()=>startWatch(),0);setTimeout(()=>{if(!realPos)startDemo()},8000)}
