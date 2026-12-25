@@ -32,7 +32,15 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(
 #locbox{padding:4px 12px 6px}#locbox .lm{display:flex;gap:6px}#locbox .lm button{flex:1;min-height:42px;font-size:14px}
 #locbox .lm button[aria-pressed=true]{background:var(--ok);color:#111;border-color:var(--ok);font-weight:800}
 #locNow{width:100%;margin-top:6px;min-height:46px;font-weight:700}#locNote{margin:6px 0 0}
-.thimg{display:grid;gap:6px;margin:6px 0}.thimg figure{margin:0}.thimg img{width:100%;height:auto;border-radius:8px;display:block}.thimg figcaption{font-size:12px;opacity:.8}
+.thdb[open]{padding-bottom:8px}.thalert{margin:6px 0;padding:8px 10px;border-radius:8px;background:#7a4a00;color:#fff;font-weight:700;font-size:14px}.thalert.thno{background:#8b0000}
+.thchips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.thchips div{background:rgba(128,128,128,.15);border-radius:8px;padding:6px 8px}.thchips small{display:block;font-size:11px;opacity:.75}.thchips b{font-size:15px;line-height:1.3}
+.thh{font-size:15px;margin:12px 0 6px;padding-left:8px;border-left:4px solid var(--ok,#7bd389)}
+.thfig{margin:0 0 6px}.thfig img{width:100%;height:auto;border-radius:10px;display:block}.thfig figcaption{font-size:12px;opacity:.75;margin-top:2px}
+.thseg{margin:6px 0}.thrhead{margin:6px 0 4px;font-size:14px}.thrhead b{font-size:16px}
+.thsteps{list-style:none;counter-reset:s;padding:0;margin:0 0 4px}.thsteps li{counter-increment:s;position:relative;padding:4px 0 10px 34px;font-size:15px;line-height:1.5;border-left:2px solid rgba(128,128,128,.4);margin-left:11px;padding-left:24px}.thsteps li::before{content:counter(s);position:absolute;left:-12px;top:3px;width:22px;height:22px;border-radius:50%;background:#e65100;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:22px}.thsteps li.thgoal{border-left-color:transparent;font-weight:700}.thsteps li.thgoal::before{content:'着';background:#d32f2f}
+.thsmall{font-size:12px;margin:0 0 6px}.thlinks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.btnl{flex:1 1 auto;text-align:center;padding:10px 8px;border-radius:8px;border:1px solid rgba(128,128,128,.5);text-decoration:none;font-size:14px;font-weight:700;color:inherit;min-width:7em}
+.thdesc{font-size:14px;line-height:1.6;margin:0 0 6px}.thb{margin:0 0 8px}.thb b{display:block;font-size:12px;opacity:.75}.thb p{margin:0;font-size:14px;line-height:1.55}.thwarn{color:var(--warn,#f5a524)}
+.throutes{padding-left:18px;margin:0;font-size:14px;line-height:1.6}.throutes .lv{margin-left:6px}.thsrc{margin-top:8px}.thsrc summary{font-size:12px;opacity:.75;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ok);color:#111;border-color:var(--ok);font-weight:800}
 #unv{display:none;margin:8px 10px 0;padding:8px 10px;border-radius:10px;font-size:13px!important;background:#3a2a10;color:#ffd98a;font-size:14px}
 body.lite #unv{background:#fff3d6;color:#6a4500}
@@ -255,12 +263,12 @@ ul.note{padding-left:1.2em}
     <li>登山口の上からの写真は国土地理院の空中写真、山の写真はWikimedia Commonsで自由に使えるものを、作者名とライセンスを付けて載せています。</li>
     <li>地図と標高は国土地理院のデータです。記録はこのスマホの中だけに残り、どこにも送りません。</li>
   </ul>
-  <p class="note">やまナビ v12</p>
+  <p class="note">やまナビ v12.1</p>
 </details>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-const VER='v12';
+const VER='v12.1';
 // ---- 目的地（座標・標高・登山道は国土地理院の地理院地図と標高タイルから作ったデータ）
 const PRESETS=[
   {id:'kanmuri',name:'冠ヶ岳 山頂（1154m）',lat:32.808081,lon:130.976245,ele:1154,leaveBy:'14:00'},
@@ -823,20 +831,27 @@ function thState(t){const s=(IDMAP.status||{})[t.trailhead_id];return s?(s[0]===
 const thWhy=t=>((IDMAP.status||{})[t.trailhead_id]||[])[1]||'';
 const hmMin=m=>m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分`;
 function thCard(t,isApp){
-  const st=thState(t),p=t.parking,f=t.facilities,ac=t.access,a=t.seasonal_and_alerts,L=thLoc(t);
+  const st=thState(t),p=t.parking,f=t.facilities,ac=t.access,a=t.seasonal_and_alerts,L=thLoc(t),id=t.trailhead_id,R=ac.by_car_route||[];
   const badge=st===9?'<span class="lv lv9">今は登れない</span> ':st===3?'<span class="lv lv3">注意</span> ':'';
-  const short=[p.capacity?'P '+p.capacity:(p.available===true?'P あり':'P 不明'),/^あり/.test(f.toilet||'')?'トイレあり':/^なし/.test(f.toilet||'')?'トイレなし':'トイレ不明'].join('・');
-  const kv=(k,v)=>v&&v!=='不明'?`<b>${k}</b><span>${esc(v)}</span>`:'';
-  const routes=t.main_routes.length?t.main_routes.map(r=>`${esc(r.route_name)}${r.difficulty?`（${r.difficulty}`:'（難しさ不明'}${r.estimated_time_min?`・片道約${hmMin(r.estimated_time_min)}）`:'）'}`).join('<br>'):'';
-  return `<details class="thdb"><summary>${badge}<b>${esc(t.name)}</b>${isApp?'（アプリの道）':''}<span class="thshort"> ${esc(short)}</span></summary>
-${st?`<p class="note" style="margin:4px 0"><b>${st===9?'今は登れない':'注意'}：${esc(thWhy(t))}</b></p>`:''}<p class="note" style="margin:4px 0">${esc(t.app_description)}</p><div class="kv">
-${kv('駐車場',[p.capacity,p.fee&&p.fee!=='不明'?p.fee:'',p.notes].filter(Boolean).join('。'))}${kv('トイレ',f.toilet)}${kv('登山届',f.trail_register_box)}${kv('水',f.water_supply)}
-${(ac.by_car_route||[]).length?`<b>車で</b><span>${ac.by_car_route.map(r=>`<b style="font-weight:700">${esc(r.from)}から 約${r.distance_km}km・約${r.minutes}分</b><br>${r.steps.map((s,i)=>`${i+1}．${esc(s)}`).join('<br>')}`).join('<br><br>')}<br><span style="opacity:.75">道のりと時間は、OpenStreetMapの道路データで計算した目安です（渋滞・冬の道は入れていません）。</span></span>`:kv('車で',ac.by_car)}${kv('バス・電車',ac.by_public_transit)}${kv('冬の道',ac.winter_road_access)}
-${a.current_alerts?`<b>今の注意</b><span style="color:var(--warn,#f5a524)">${esc(a.current_alerts)}</span>`:''}${kv('閉鎖',a.winter_closure&&!/見つからなかった/.test(a.winter_closure)?a.winter_closure:'')}
-${kv('火山',t.regional_rules.volcanic_restriction)}${kv('野焼き・牧野',t.regional_rules.noyaki_and_pasture)}
-${routes?`<b>道と難しさ</b><span>${routes}</span>`:''}
-<b>位置</b><span>${L?`${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}${t.location.elevation_m!=null?`（標高${t.location.elevation_m}m）`:''}　<a href="geo:${L.lat.toFixed(6)},${L.lon.toFixed(6)}">ナビアプリで開く</a>　<a href="https://maps.gsi.go.jp/#17/${L.lat.toFixed(6)}/${L.lon.toFixed(6)}/" target="_blank" rel="noopener">地理院地図</a>`:'確かめられませんでした'}</span>
-</div>${(ac.by_car_route||[]).length?`<div class="thimg"><figure><img loading="lazy" src="tozanguchi/img/${t.trailhead_id}_wide.jpg" alt="ICから${esc(t.name)}までの道のりの地図"><figcaption>ICから登山口（赤）までの道のり（オレンジ）</figcaption></figure><figure><img loading="lazy" src="tozanguchi/img/${t.trailhead_id}_air.jpg" alt="${esc(t.name)}を上から見た写真"><figcaption>上から見た登山口（赤い点はおおよその位置）</figcaption></figure><p class="note" style="margin:0">地図と写真：国土地理院 地理院タイルに印を加えて作成。<a href="tozanguchi/tozanguchi_flyer_v1.pdf" target="_blank" rel="noopener">印刷用のチラシ（PDF）</a></p></div>`:''}<p class="note">出典（${esc(t.sources[0].checked_date)}に確認）：${t.sources.map(s=>`<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('、')}</p></details>`}
+  const pShort=p.capacity?'P '+p.capacity:(p.available===true?'P あり':'P 不明'),tShort=/^あり/.test(f.toilet||'')?'トイレあり':/^なし/.test(f.toilet||'')?'トイレなし':'トイレ不明';
+  const short=[pShort,tShort,R[0]?`${R[0].from}から約${R[0].minutes}分`:''].filter(Boolean).join('・');
+  const blk=(k,v,warn)=>v&&v!=='不明'?`<div class="thb"><b>${k}</b><p${warn?' class="thwarn"':''}>${esc(v)}</p></div>`:'';
+  const chips=[['駐車場',p.capacity||(p.available===true?'あり':'不明')],['トイレ',(f.toilet||'不明').replace(/（.*$/,'')],['標高',t.location.elevation_m!=null?Math.round(t.location.elevation_m)+'m':'不明']].concat(R[0]?[[R[0].from+'から',`約${R[0].distance_km}km・${R[0].minutes}分`]]:[]);
+  const steps=r=>`<ol class="thsteps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}<li class="thgoal">${esc(t.name.split('（')[0])}に着く</li></ol>`;
+  const routeTabs=R.length>1?`<div class="seg thseg" role="group" aria-label="出発するIC">${R.map((r,k)=>`<button data-thr="${id}:${k}" aria-pressed="${k===0}">${esc(r.from)}から</button>`).join('')}</div>`:'';
+  const routes=t.main_routes.map(r=>`<li><b>${esc(r.target_mountain)}</b>：${esc(r.route_name)}<span class="lv ${r.difficulty==='上級'?'lv3':r.difficulty==='中級'?'lv2':r.difficulty==='初級'?'lv1':''}">${r.difficulty||'難しさ不明'}</span>${r.estimated_time_min?` 片道約${hmMin(r.estimated_time_min)}`:''}</li>`).join('');
+  const links=L?`<div class="thlinks"><a class="btnl" href="geo:${L.lat.toFixed(6)},${L.lon.toFixed(6)}">ナビアプリで開く</a><a class="btnl" href="https://maps.gsi.go.jp/#16/${L.lat.toFixed(6)}/${L.lon.toFixed(6)}/" target="_blank" rel="noopener">地理院地図</a>${R.length?'<a class="btnl" href="tozanguchi/tozanguchi_flyer_v1.pdf" target="_blank" rel="noopener">チラシ（PDF）</a>':''}</div>`:'';
+  return `<details class="thdb"><summary>${badge}<b>${esc(t.name)}</b>${isApp?'（アプリの道）':''}<span class="thshort">${esc(short)}</span></summary>
+${st?`<p class="thalert ${st===9?'thno':''}">${st===9?'今は、ここから山へ登れません':'注意'}：${esc(thWhy(t))}</p>`:''}
+<div class="thchips">${chips.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+${R.length?`<h4 class="thh">車での行き方</h4><figure class="thfig"><img loading="lazy" src="tozanguchi/img/${id}_wide.jpg" alt="ICから${esc(t.name)}までの道のりの地図"><figcaption>青がIC、赤が登山口、オレンジが車で通る道</figcaption></figure>${routeTabs}${R.map((r,k)=>`<div class="thr" data-thr-body="${id}:${k}"${k?' hidden':''}><p class="thrhead">${esc(r.from)}から <b>約${r.distance_km}km・約${r.minutes}分</b></p>${steps(r)}</div>`).join('')}<p class="note thsmall">距離と時間は、渋滞や冬の凍結を入れない目安です（OpenStreetMapの道路データで計算）。</p>`:blk('車で',ac.by_car)}
+${links}
+${R.length?`<h4 class="thh">登山口を上から見ると</h4><figure class="thfig"><img loading="lazy" src="tozanguchi/img/${id}_air.jpg" alt="${esc(t.name)}を上から見た写真"><figcaption>赤い点が登山口（位置はおおよそ）</figcaption></figure>`:''}
+<h4 class="thh">登山口のようす</h4><p class="thdesc">${esc(t.app_description)}</p>
+${blk('駐車場',[p.capacity,p.fee&&p.fee!=='不明'?p.fee:'',p.notes].filter(Boolean).join('。'))}${blk('トイレ',f.toilet)}${blk('今の注意',a.current_alerts,true)}${blk('冬の道',ac.winter_road_access)}${blk('閉鎖',a.winter_closure&&!/見つからなかった/.test(a.winter_closure)?a.winter_closure:'')}${blk('バス・電車',ac.by_public_transit)}${blk('登山届',f.trail_register_box)}${blk('水',f.water_supply)}${blk('火山',t.regional_rules.volcanic_restriction)}${blk('野焼き・牧野',t.regional_rules.noyaki_and_pasture)}
+${routes?`<h4 class="thh">ここから登れる道</h4><ul class="throutes">${routes}</ul>`:''}
+${L?'':'<p class="note">位置は確かめられませんでした。</p>'}
+<details class="thsrc"><summary>出典（${esc(t.sources[0].checked_date)}に確認）</summary><p class="note">${t.sources.map(s=>`<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('、')}。${R.length?'地図と写真は国土地理院の地理院タイルに印を加えて作成。':''}</p></details></details>`}
 function renderMT(){
   const c=course(),el=$('mt');if(!el)return;const s=startPt(),appT=thOfStart(s),mid=D2M[destId];
   let list=mid?THDB.filter(t=>t.mountain_ids.includes(mid)):[];
@@ -857,6 +872,7 @@ function renderMT(){
       const ds=PRESETS.filter(p=>!p.start&&o.t.mountain_ids.includes(D2M[p.id]));const best=ds.find(p=>S2T[p.from]===o.t.trailhead_id)||ds[0];
       return best?`<button data-go="${esc(best.id)}">${esc(o.t.name)}まで${fmtD(o.m)}：${esc(best.name.split('（')[0])}へ</button>`:`<button disabled>${esc(o.t.name)}まで${fmtD(o.m)}（アプリに道なし）</button>`}).join('')+'</div>'}
   el.innerHTML=h;
+  el.querySelectorAll('button[data-thr]').forEach(b=>b.onclick=()=>{const [tid]=b.dataset.thr.split(':');el.querySelectorAll(`button[data-thr^="${tid}:"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));el.querySelectorAll(`[data-thr-body^="${tid}:"]`).forEach(x=>x.hidden=x.dataset.thrBody!==b.dataset.thr)});
   el.querySelectorAll('button[data-go]').forEach(b=>b.onclick=()=>{const x=$('dest');x.value=b.dataset.go;x.dispatchEvent(new Event('change'))});
 }
 // 登山口データの書き出し（JSON）
